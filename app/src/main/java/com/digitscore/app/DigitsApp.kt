@@ -11,5 +11,7 @@ class DigitsApp : Application() {
         DataBackupManager.cleanupStaleBackups(this)
         // 알림 채널 사전 등록
         ScoreNotificationManager.createNotificationChannel(this)
+        // '다른 사용자 평균' 참여 중이거나 보낼 삭제 요청이 있을 때만 작업을 둡니다.
+        com.digitscore.app.service.BenchmarkJobService.reconcile(this)
     }
 }

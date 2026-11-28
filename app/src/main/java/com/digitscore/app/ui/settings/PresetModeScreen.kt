@@ -1738,6 +1738,11 @@ fun PresetModeScreen(
                 }
             }
 
+            // v1.1 '다른 사용자 평균' 참여 (기본 꺼짐, 서버 주소가 있는 빌드에서만 보임)
+            if (selectedCategoryTab == 3 && com.digitscore.app.data.benchmark.BenchmarkSync.isAvailable) item {
+                BenchmarkParticipationCard()
+            }
+
             if (selectedCategoryTab == 3) item {
                 SectionHeading(
                     title = "앱 정보"

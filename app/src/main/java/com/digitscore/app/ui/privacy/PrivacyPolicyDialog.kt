@@ -45,6 +45,10 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
                     body = stringResource(R.string.privacy_storage_body)
                 )
                 PrivacySection(
+                    title = stringResource(R.string.privacy_benchmark_title),
+                    body = stringResource(R.string.privacy_benchmark_body)
+                )
+                PrivacySection(
                     title = stringResource(R.string.privacy_choice_title),
                     body = stringResource(R.string.privacy_choice_body)
                 )

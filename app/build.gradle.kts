@@ -120,6 +120,11 @@ android {
         versionCode = calculatedVersionCode
         versionName = finalVersionName
         buildConfigField("String", "BUILD_DATE", "\"$buildDate\"")
+        // '다른 사용자 평균' 서버 주소(HTTPS). 비어 있으면 참여 항목이 나타나지 않고 인터넷을 쓰지 않습니다.
+        val benchmarkBaseUrl = (System.getenv("DIGITSCORE_BENCHMARK_BASE_URL")
+            ?: (project.findProperty("digitscore.benchmarkBaseUrl") as String?)
+            ?: "").trim().takeIf { it.startsWith("https://") } ?: ""
+        buildConfigField("String", "BENCHMARK_BASE_URL", "\"$benchmarkBaseUrl\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

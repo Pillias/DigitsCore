@@ -72,7 +72,8 @@ DigitsCore: 스크린타임·핸드폰 사용시간
 • 밝은·어두운 테마, 한국어·영어를 지원합니다.
 
 ■ 개인정보 보호
-• 인터넷 권한이 없고 계정도 만들지 않습니다. 사용 기록은 기기 밖으로 나가지 않고 암호화해 저장합니다.
+• 계정을 만들지 않습니다. 사용 기록은 기기 밖으로 나가지 않고 암호화해 저장합니다.
+• '다른 사용자 평균'은 기본 꺼짐입니다. 켠 사람만 하루 1회 전날 요약을 보내고, 앱 이름과 앱별 시간은 보내지 않습니다.
 • 비밀번호를 건 백업 파일로 새 폰에 옮길 수 있습니다.
 
 ■ 필요한 권한
@@ -139,7 +140,8 @@ The name carries two meanings: the Score of a digital detox, and the Core of you
 • Light and dark themes, English and Korean.
 
 ■ Privacy
-• No internet permission and no account. Your usage history never leaves the device and is stored encrypted.
+• No account. Your usage history never leaves the device and is stored encrypted.
+• "Compare with other users" is off by default. Only if you turn it on, a summary of the previous day is sent once a day, without app names or per-app time.
 • Move to a new phone with a password-protected backup file.
 
 ■ Permissions

@@ -76,7 +76,8 @@ SQLCipher DB 암호는 Android Keystore로 보호합니다. 이전 평문 DB를 
 - 기기 내부 DB와 설정은 OS 자동 백업·기기 이전에서 제외합니다.
 - 수동 내보내기는 사용자 비밀번호로 AES-256-GCM 암호화합니다.
 - 백업 v11에는 현재 설정, 앱 등급, 최대 365일 시간별·일별 집계와 내보내는 시점에 남아 있는 상세 세션·코어 지수 표본이 포함됩니다. 시간별 데이터는 압축형 JSON 행으로 직렬화하며 파일 크기 제한은 64MB입니다. 기존 백업도 복원할 수 있습니다.
-- 서버, 계정, 광고·분석 SDK는 없습니다.
+- 계정, 광고·분석 SDK는 없습니다.
+- v1.1 '다른 사용자 평균'(기본 꺼짐): 참여자만 `BenchmarkJobService`(JobScheduler, 6시간·네트워크 조건)가 `BenchmarkSync`로 전날 요약을 보내고 주 1회 평균표를 받습니다. 요약은 저장된 시간별 집계(`score_hourly`·`usage_hourly`·`score_impact_hourly`의 기기 전체 행)에서만 만들어 앱 이름이 들어갈 자리가 없습니다. 참여 상태·참여 ID·평균표는 백업되지 않는 `benchmark_participation` 설정에 둡니다. 서버 주소가 없는 빌드는 참여 항목을 숨기고 인터넷을 쓰지 않습니다. 형식과 결정 사항은 [BENCHMARK.md](BENCHMARK.md).
 
 ## 빌드와 검증
 

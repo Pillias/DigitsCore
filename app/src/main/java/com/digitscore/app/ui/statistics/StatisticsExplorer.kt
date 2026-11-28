@@ -524,6 +524,9 @@ fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = nul
                             LegendItem({ Box(Modifier.size(7.dp).background(com.digitscore.app.ui.theme.ChartManaged, DigitsShape.bar)) }, label("관리 앱", "Managed apps"))
                             LegendItem({ Box(Modifier.size(7.dp).background(com.digitscore.app.ui.theme.ChartUnlock, CircleShape)) }, label("잠금 해제", "Unlocks"))
                             LegendItem({ Box(Modifier.width(9.dp).height(2.dp).background(MaterialTheme.colorScheme.outline)) }, label("지수 방어선", "Defense line"))
+                            if (com.digitscore.app.ui.components.rememberBenchmarkTable() != null) {
+                                LegendItem({ Box(Modifier.width(9.dp).height(2.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))) }, label("다른 사용자 평균", "Other users avg"))
+                            }
                         }
                     }
                 }
@@ -956,6 +959,9 @@ private fun ExplorerChart(
     // 기준 점선: 오늘 정한 지수 방어선 (목표가 없으면 기본 방어선)
     val chartContext = LocalContext.current
     val baseline = remember { (com.digitscore.app.data.DailyGoalStore.getGoal(chartContext)?.scoreTarget ?: 70).toDouble() }
+    // 두 번째 점선: 다른 사용자 하루 평균 (참여 중이고 평균표가 있을 때만)
+    val othersAverage = com.digitscore.app.ui.components.rememberBenchmarkTable()
+        ?.let { com.digitscore.app.ui.components.benchmarkTodayCell(it)?.avg?.mean }
     // 차트 위 최고·최저 글자색 (테마별 대비 확보)
     val highTextArgb = ScoreGreenText.toArgb()
     val lowTextArgb = ScoreRedText.toArgb()
@@ -1057,6 +1063,18 @@ private fun ExplorerChart(
                             end = Offset(size.width, y75),
                             strokeWidth = 1.dp.toPx(),
                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()), 0f)
+                        )
+                    }
+
+                    // 다른 사용자 평균 (회색 짧은 점선, 방어선과 구분)
+                    if (othersAverage != null && othersAverage in low..high) {
+                        val yAvg = y(othersAverage)
+                        drawLine(
+                            color = muted.copy(alpha = 0.5f),
+                            start = Offset(0f, yAvg),
+                            end = Offset(size.width, yAvg),
+                            strokeWidth = 1.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(1.5.dp.toPx(), 3.dp.toPx()), 0f)
                         )
                     }
 
