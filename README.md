@@ -6,6 +6,10 @@ DigitsCore는 Android에서 **화면이 켜지고 잠금 해제된 동안 실제
 
 > 최신 APK는 [GitHub Releases](https://github.com/Pillias/DigitsCore/releases/latest) 또는 [GitHub Actions Artifacts](https://github.com/Pillias/DigitsCore/actions)에서 내려받으실 수 있습니다. Google Play 배포용 업로드 키 서명 AAB와는 구분됩니다.
 
+## 핵심 목표
+
+**막지 않고, 나아지고 싶게 만든다.** DigitsCore는 앱을 잠그거나 사용을 못 하게 막지 않습니다. 코어 지수로 지금의 나를 과거의 나와 비교하게 하고, 그 차이를 보며 더 나아지고 싶은 마음이 들게 하는 것이 핵심 목표이자 계속 쓰게 되는 이유입니다. 다른 사람과 비교할 때도 순위가 아니라 좋은 방향으로 이끄는 비교를 지향합니다(v1.1 다른 사용자 평균, v1.3 친구·가족 보드 예정). 자세한 기준은 [제품 원칙](docs/PRODUCT_PRINCIPLES.md)에 있습니다.
+
 ## 현재 구현 상태
 
 ### 정확한 전면 앱 측정
