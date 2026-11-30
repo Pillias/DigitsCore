@@ -524,8 +524,9 @@ fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = nul
                             LegendItem({ Box(Modifier.size(7.dp).background(com.digitscore.app.ui.theme.ChartManaged, DigitsShape.bar)) }, label("관리 앱", "Managed apps"))
                             LegendItem({ Box(Modifier.size(7.dp).background(com.digitscore.app.ui.theme.ChartUnlock, CircleShape)) }, label("잠금 해제", "Unlocks"))
                             LegendItem({ Box(Modifier.width(9.dp).height(2.dp).background(MaterialTheme.colorScheme.outline)) }, label("지수 방어선", "Defense line"))
-                            if (com.digitscore.app.ui.components.rememberBenchmarkTable() != null) {
-                                LegendItem({ Box(Modifier.width(9.dp).height(2.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))) }, label("다른 사용자 평균", "Other users avg"))
+                            com.digitscore.app.ui.components.rememberBenchmarkTable()?.let { table ->
+                                LegendItem({ Box(Modifier.width(9.dp).height(2.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))) },
+                                    if (table.isEstimate) label("추정 평균", "Estimated avg") else label("다른 사용자 평균", "Other users avg"))
                             }
                         }
                     }

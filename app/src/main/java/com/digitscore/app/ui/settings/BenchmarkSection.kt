@@ -98,13 +98,13 @@ fun BenchmarkParticipationCard() {
             )
             if (enabled) {
                 val table = com.digitscore.app.ui.components.rememberBenchmarkTable()
-                val ready = table?.let { com.digitscore.app.ui.components.benchmarkTodayCell(it) } != null
+                val real = table != null && !table.isEstimate
                 Text(
                     when {
-                        ready && isEn -> "Comparison is on. It appears on the home and statistics screens."
-                        ready -> "비교가 켜져 있습니다. 홈과 통계 화면에 다른 사용자 평균이 함께 보입니다."
-                        isEn -> "Waiting for enough people. The comparison appears once 5 or more people have joined (checked twice a day)."
-                        else -> "참여자를 모으는 중입니다. 5명 이상 모이면 비교가 나타납니다(하루 두 번 확인)."
+                        real && isEn -> "Comparing with other users' average on the home and statistics screens."
+                        real -> "홈과 통계 화면에서 다른 사용자 평균과 비교합니다."
+                        isEn -> "Until 5 or more people join, you are compared with an estimated average calculated from typical usage. It switches to the real average automatically (checked twice a day)."
+                        else -> "참여자가 5명 이상 모이기 전까지는 일반적인 사용량으로 계산한 추정 평균과 비교합니다. 모이면 실제 평균으로 저절로 바뀝니다(하루 두 번 확인)."
                     },
                     fontSize = DigitsTextSize.label,
                     lineHeight = 17.sp,
