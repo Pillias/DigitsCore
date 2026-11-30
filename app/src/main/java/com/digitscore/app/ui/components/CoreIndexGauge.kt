@@ -6,7 +6,11 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -93,3 +97,63 @@ fun CoreIndexGauge(
 
 /** 링·그래프 채우기용 점수 색. 글자에는 [scoreTextColor]를 씁니다. */
 fun coreIndexTierColor(score: Int): Color = Color(com.digitscore.app.ui.theme.ScorePalette.fillArgb(score))
+
+/**
+ * 홈 첫 화면의 큰 도룡뇽 게이지. 링 안쪽(가운데 막대 아래)에 지수와 단계를 크게 넣습니다.
+ * 링 크기에 맞춰 글자 크기를 정하므로 글자 크기 설정과 상관없이 링 밖으로 넘치지 않습니다
+ * (화면 읽기는 [contentDescription] 한 문장으로 읽힘).
+ */
+@Composable
+fun CoreIndexGaugeLarge(
+    score: Int,
+    grade: String,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    celebrate: Boolean = false,
+    contentDescription: String? = null
+) {
+    val normalizedScore = score.coerceIn(0, 100)
+    val anim = remember { Animatable(if (celebrate) 0f else normalizedScore.toFloat()) }
+    LaunchedEffect(normalizedScore, celebrate) {
+        if (celebrate) anim.snapTo(0f)
+        anim.animateTo(normalizedScore.toFloat(), tween(durationMillis = if (celebrate) 1400 else 700))
+    }
+    val heads = rememberGaugeHeads()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // 아이콘 좌표 단위(링 지름 171 = 236 중) → dp
+    val unit = size.value / 236f
+    fun fixedSp(dpValue: Float) = (dpValue / density.fontScale).sp
+    Box(
+        modifier = modifier
+            .size(size)
+            .then(
+                if (contentDescription != null) Modifier.clearAndSetSemantics { this.contentDescription = contentDescription } else Modifier
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(size)) {
+            drawSalamanderGauge(anim.value, com.digitscore.app.model.ScoreTier.fromScore(normalizedScore.coerceAtLeast(1)), heads)
+        }
+        // 링 중심은 캔버스 가운데보다 8단위 아래, 가운데 막대 끝은 중심 위 40단위. 숫자는 그 아래 칸 가운데.
+        Column(
+            modifier = Modifier.offset(y = (unit * 24f).dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = normalizedScore.toString(),
+                fontSize = fixedSp(unit * 64f),
+                lineHeight = fixedSp(unit * 66f),
+                fontWeight = FontWeight.Bold,
+                color = scoreTextColor(normalizedScore)
+            )
+            Text(
+                text = grade,
+                fontSize = fixedSp((unit * 13f).coerceAtLeast(12f)),
+                lineHeight = fixedSp((unit * 15f).coerceAtLeast(14f)),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
+            )
+        }
+    }
+}

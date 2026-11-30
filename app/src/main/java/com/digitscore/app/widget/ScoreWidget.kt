@@ -9,6 +9,8 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
+import androidx.glance.layout.Box
+import androidx.compose.runtime.remember
 import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.actionStartActivity
@@ -126,6 +128,8 @@ private class WidgetData(
     val appLabel: String,
     val appValue: String,
     val appOver: Boolean?,
+    val appUsed: Int,
+    val appLimit: Int,
     val unlockCount: Int,
     val unlockLimit: Int,
     val accessibility: String,
@@ -180,6 +184,8 @@ private class WidgetData(
                 appLabel = appLabel,
                 appValue = appValue,
                 appOver = appOver,
+                appUsed = if (targetApp.isNotBlank()) snap?.targetAppUsageMinutes ?: 0 else managedMinutes.toInt(),
+                appLimit = snap?.targetAppLimitMinutes ?: 30,
                 unlockCount = unlockCount,
                 unlockLimit = snap?.unlockLimitTarget ?: 60,
                 accessibility = strings.getString(R.string.widget_accessibility, score, grade, "${screenMinutes}min", unlockCount),
@@ -294,12 +300,24 @@ private fun Large4x2(data: WidgetData) {
             Gauge(data, 60)
             Spacer(GlanceModifier.width(8.dp))
             ScoreAndGrade(data, 32, 14)
-            Spacer(GlanceModifier.width(14.dp))
-            Column(modifier = GlanceModifier.fillMaxWidth()) {
-                GoalLine(if (data.isEn) "Defense" else "방어선", "${data.score}/${data.scoreTarget}P", data.score >= data.scoreTarget, p)
-                GoalLine(data.appLabel, data.appValue, data.appOver?.not(), p)
-                GoalLine(if (data.isEn) "Unlocks" else "잠금 해제",
-                    "${data.unlockCount}/${data.unlockLimit}${com.digitscore.app.i18n.countUnit()}", data.unlockCount <= data.unlockLimit, p)
+            Spacer(GlanceModifier.width(10.dp))
+            // 홈 첫 화면과 같은 목표 링 3개 (색 규칙: GoalRingStyle)
+            Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                WidgetGoalRing(
+                    data.score.toString(), if (data.isEn) "/${data.scoreTarget}P" else "목표 ${data.scoreTarget}P",
+                    (data.score.toFloat() / data.scoreTarget.coerceAtLeast(1)).coerceIn(0f, 1f),
+                    if (data.score >= data.scoreTarget) com.digitscore.app.ui.theme.ScoreGreen else com.digitscore.app.ui.theme.ScoreOrange, p
+                )
+                WidgetGoalRing(
+                    data.appUsed.toString(), "/${data.appLimit}min",
+                    (data.appUsed.toFloat() / data.appLimit.coerceAtLeast(1)).coerceIn(0f, 1f),
+                    com.digitscore.app.ui.theme.GoalRingStyle.color(data.appUsed.toDouble(), data.appLimit.toDouble()), p
+                )
+                WidgetGoalRing(
+                    data.unlockCount.toString(), "/${data.unlockLimit}",
+                    (data.unlockCount.toFloat() / data.unlockLimit.coerceAtLeast(1)).coerceIn(0f, 1f),
+                    com.digitscore.app.ui.theme.GoalRingStyle.color(data.unlockCount.toDouble(), data.unlockLimit.toDouble()), p
+                )
             }
         }
         Spacer(GlanceModifier.height(8.dp))
@@ -312,13 +330,40 @@ private fun Large4x2(data: WidgetData) {
     }
 }
 
-@Composable
-private fun GoalLine(label: String, value: String, met: Boolean?, p: WidgetPalette) {
-    Row(modifier = GlanceModifier.fillMaxWidth().padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, modifier = GlanceModifier.defaultWeight(), style = style(p.secondary, 12), maxLines = 1)
-        Text(value, style = style(when (met) { true -> p.good; false -> p.bad; null -> p.primary }, 13, FontWeight.Bold), maxLines = 1)
-    }
-}
 
 private fun style(color: Color, sp: Int, weight: FontWeight? = null, align: TextAlign? = null) =
     TextStyle(color = ColorProvider(color), fontSize = sp.sp, fontWeight = weight, textAlign = align)
+
+
+/** 목표 링 하나(위젯용 그림). 홈 첫 화면의 링과 같은 모양·색입니다. */
+@Composable
+private fun androidx.glance.layout.RowScope.WidgetGoalRing(value: String, label: String, progress: Float, color: Color, p: WidgetPalette) {
+    val bitmap = remember(progress, color, p.secondary) { goalRingBitmap(progress, color.toArgbCompat(), p.secondary.copy(alpha = 0.25f).toArgbCompat()) }
+    Column(modifier = GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(contentAlignment = Alignment.Center) {
+            Image(ImageProvider(bitmap), contentDescription = null, modifier = GlanceModifier.size(44.dp))
+            Text(value, style = style(p.primary, 13, FontWeight.Bold), maxLines = 1)
+        }
+        Text(label, style = style(p.secondary, 10), maxLines = 1)
+    }
+}
+
+private fun Color.toArgbCompat(): Int = android.graphics.Color.argb(
+    (alpha * 255).toInt(), (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt()
+)
+
+private fun goalRingBitmap(progress: Float, colorArgb: Int, trackArgb: Int, sizePx: Int = 132): android.graphics.Bitmap {
+    val bmp = android.graphics.Bitmap.createBitmap(sizePx, sizePx, android.graphics.Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bmp)
+    val stroke = sizePx * 0.1f
+    val rect = android.graphics.RectF(stroke / 2, stroke / 2, sizePx - stroke / 2, sizePx - stroke / 2)
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE; strokeWidth = stroke; color = trackArgb
+    }
+    canvas.drawArc(rect, -90f, 360f, false, paint)
+    if (progress > 0f) {
+        paint.color = colorArgb; paint.strokeCap = android.graphics.Paint.Cap.ROUND
+        canvas.drawArc(rect, -90f, 360f * progress, false, paint)
+    }
+    return bmp
+}

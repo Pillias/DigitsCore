@@ -569,7 +569,7 @@ fun MorningBriefingDialog(
                                         modifier = Modifier.size(13.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                    Text(text = if (english) "Core Index Defense" else "코어 지수 방어", fontSize = DigitsTextSize.label, fontWeight = FontWeight.Medium)
+                                    Text(text = if (english) "Core Index goal" else "목표 지수", fontSize = DigitsTextSize.label, fontWeight = FontWeight.Medium)
                                 }
                                 Text(text = "${selectedScoreTarget}P", fontSize = DigitsTextSize.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             }

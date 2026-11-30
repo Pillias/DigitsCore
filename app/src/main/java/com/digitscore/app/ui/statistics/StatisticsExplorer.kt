@@ -523,10 +523,12 @@ fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = nul
                             LegendItem({ Box(Modifier.size(7.dp).background(com.digitscore.app.ui.theme.ChartScreen, DigitsShape.bar)) }, label("화면 시간", "Screen time"))
                             LegendItem({ Box(Modifier.size(7.dp).background(com.digitscore.app.ui.theme.ChartManaged, DigitsShape.bar)) }, label("관리 앱", "Managed apps"))
                             LegendItem({ Box(Modifier.size(7.dp).background(com.digitscore.app.ui.theme.ChartUnlock, CircleShape)) }, label("잠금 해제", "Unlocks"))
-                            LegendItem({ Box(Modifier.width(9.dp).height(2.dp).background(MaterialTheme.colorScheme.outline)) }, label("지수 방어선", "Defense line"))
+                            LegendItem({ Box(Modifier.width(9.dp).height(2.dp).background(com.digitscore.app.ui.theme.BenchmarkChartStyle.goalColor)) }, label("목표 지수", "Goal index"))
                             com.digitscore.app.ui.components.rememberBenchmarkTable()?.let { table ->
-                                LegendItem({ Box(Modifier.width(9.dp).height(2.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))) },
+                                LegendItem({ Box(Modifier.width(9.dp).height(2.dp).background(com.digitscore.app.ui.theme.BenchmarkChartStyle.averageColor)) },
                                     if (table.isEstimate) label("추정 평균", "Estimated avg") else label("다른 사용자 평균", "Other users avg"))
+                                LegendItem({ Box(Modifier.width(9.dp).height(7.dp).background(com.digitscore.app.ui.theme.BenchmarkChartStyle.bandColor.copy(alpha = 0.4f))) },
+                                    label("보통 범위", "Normal range"))
                             }
                         }
                     }
@@ -961,8 +963,9 @@ private fun ExplorerChart(
     val chartContext = LocalContext.current
     val baseline = remember { (com.digitscore.app.data.DailyGoalStore.getGoal(chartContext)?.scoreTarget ?: 70).toDouble() }
     // 두 번째 점선: 다른 사용자 하루 평균 (참여 중이고 평균표가 있을 때만)
-    val othersAverage = com.digitscore.app.ui.components.rememberBenchmarkTable()
-        ?.let { com.digitscore.app.ui.components.benchmarkTodayCell(it)?.avg?.mean }
+    val othersStat = com.digitscore.app.ui.components.rememberBenchmarkTable()
+        ?.let { com.digitscore.app.ui.components.benchmarkTodayCell(it)?.avg }
+    val othersAverage = othersStat?.mean
     // 차트 위 최고·최저 글자색 (테마별 대비 확보)
     val highTextArgb = ScoreGreenText.toArgb()
     val lowTextArgb = ScoreRedText.toArgb()
@@ -1055,27 +1058,34 @@ private fun ExplorerChart(
                         drawLine(muted.copy(alpha = 0.12f), Offset(0f, y(it)), Offset(size.width, y(it)), 1.dp.toPx())
                     }
 
-                    // 지수 방어선 기준선 (점선)
-                    if (baseline in low..high) {
-                        val y75 = y(baseline)
-                        drawLine(
-                            color = muted.copy(alpha = 0.35f),
-                            start = Offset(0f, y75),
-                            end = Offset(size.width, y75),
-                            strokeWidth = 1.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()), 0f)
-                        )
+                    // 보통 범위(평균 ± 1 표준편차) 띠와 평균 점선: 홈 그래프와 같은 표기(BenchmarkChartStyle)
+                    othersStat?.let { stat ->
+                        val top = (stat.mean + stat.sd).coerceAtMost(high)
+                        val bottom = (stat.mean - stat.sd).coerceAtLeast(low)
+                        if (top > bottom) {
+                            drawRect(com.digitscore.app.ui.theme.BenchmarkChartStyle.bandColor, Offset(0f, y(top)), Size(size.width, y(bottom) - y(top)))
+                        }
                     }
-
-                    // 다른 사용자 평균 (회색 짧은 점선, 방어선과 구분)
                     if (othersAverage != null && othersAverage in low..high) {
                         val yAvg = y(othersAverage)
                         drawLine(
-                            color = muted.copy(alpha = 0.5f),
+                            color = com.digitscore.app.ui.theme.BenchmarkChartStyle.averageColor,
                             start = Offset(0f, yAvg),
                             end = Offset(size.width, yAvg),
-                            strokeWidth = 1.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(1.5.dp.toPx(), 3.dp.toPx()), 0f)
+                            strokeWidth = 1.4.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()), 0f)
+                        )
+                    }
+
+                    // 목표 지수 (호박색 짧은 점선)
+                    if (baseline in low..high) {
+                        val yGoal = y(baseline)
+                        drawLine(
+                            color = com.digitscore.app.ui.theme.BenchmarkChartStyle.goalColor,
+                            start = Offset(0f, yGoal),
+                            end = Offset(size.width, yGoal),
+                            strokeWidth = 1.2.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()), 0f)
                         )
                     }
 

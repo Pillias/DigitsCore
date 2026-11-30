@@ -1567,7 +1567,7 @@ fun PresetModeScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = if (isEn) "Minimum Score Defense: ${settings.minimumScoreDefenseLine}P" else "최저 점수 지수 방어선: ${settings.minimumScoreDefenseLine}P",
+                            text = if (isEn) "Minimum goal index: ${settings.minimumScoreDefenseLine}P" else "최저 목표 지수: ${settings.minimumScoreDefenseLine}P",
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground,
                             fontSize = DigitsTextSize.bodyLarge
