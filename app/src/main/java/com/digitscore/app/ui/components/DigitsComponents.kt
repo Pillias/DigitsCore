@@ -1,5 +1,10 @@
 package com.digitscore.app.ui.components
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import com.digitscore.app.ui.theme.DigitsTextSize
 import com.digitscore.app.ui.theme.DigitsShape
@@ -201,3 +206,25 @@ fun InformationDetailDialog(
         }
     )
 }
+
+/**
+ * 손가락이 거의 움직이지 않았을 때만 누름으로 봅니다. 목록 맨 위에서 아래로 당기는 것처럼
+ * 목록이 움직이지 않는 끌기가 누름으로 잘못 잡히지 않게 합니다. 이벤트를 소비하지 않아 목록 스크롤은 그대로 됩니다.
+ */
+fun androidx.compose.ui.Modifier.tapWithoutDrag(label: String? = null, onClick: () -> Unit): androidx.compose.ui.Modifier =
+    this
+        .semantics { this.onClick(label = label) { onClick(); true } }
+        .pointerInput(onClick) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                var moved = false
+                var released = false
+                while (!released) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop || change.isConsumed) moved = true
+                    if (!change.pressed) released = true
+                }
+                if (released && !moved) onClick()
+            }
+        }

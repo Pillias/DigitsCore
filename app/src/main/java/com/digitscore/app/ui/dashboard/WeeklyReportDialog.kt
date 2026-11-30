@@ -257,7 +257,7 @@ fun WeeklyReportDialog(
                                     )
                                 } else {
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text(text = if (isEn) "Defense Line Met" else "지수 방어선 달성", fontSize = DigitsTextSize.body)
+                                        Text(text = if (isEn) "Goal index met" else "목표 지수 달성", fontSize = DigitsTextSize.body)
                                         Text(text = if (isEn) "${report.achievedDaysCount} / ${report.recordedDaysCount} days" else "${report.achievedDaysCount} / ${report.recordedDaysCount}일", fontWeight = FontWeight.Bold, fontSize = DigitsTextSize.body)
                                     }
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

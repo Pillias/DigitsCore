@@ -638,9 +638,9 @@ object ScoreNotificationManager {
             // 지수 방어선까지 남은 여유(P). 방어선은 하루 마지막 점수로 판정하므로 낮에는 달성/미달 대신 여유로 말합니다.
             val margin = score - dailyGoal.scoreTarget
             val scorePart = if (margin >= 0) {
-                if (isEn) "${margin}P above your defense line" else "방어선까지 여유 ${margin}P"
+                if (isEn) "${margin}P above your goal index" else "목표 지수까지 여유 ${margin}P"
             } else {
-                if (isEn) "${-margin}P to your defense line" else "방어선까지 ${-margin}P"
+                if (isEn) "${-margin}P to your goal index" else "목표 지수까지 ${-margin}P"
             }
 
             val appPart = if (dailyGoal.targetPackageName != null) {

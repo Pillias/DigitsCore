@@ -109,17 +109,17 @@ internal fun GoalItemDetailDialog(
     } else null
 
     val title = when (kind) {
-        GoalKind.SCORE -> if (isEn) "Score floor" else "지수 방어선"
+        GoalKind.SCORE -> if (isEn) "Goal index" else "목표 지수"
         GoalKind.APP -> if (isEn) "App limit${appName?.let { " · $it" } ?: ""}" else "관리할 앱 한도${appName?.let { " · $it" } ?: ""}"
         GoalKind.UNLOCK -> if (isEn) "Unlock limit" else "잠금 해제 한도"
     }
     val status = when (kind) {
         GoalKind.SCORE -> if (currentScore >= targetScore) {
             if (isEn) "Now ${currentScore}P · ${currentScore - targetScore}P above the floor (${targetScore}P)"
-            else "지금 ${currentScore}P · 방어선(${targetScore}P)보다 ${currentScore - targetScore}P 높음"
+            else "지금 ${currentScore}P · 목표(${targetScore}P)보다 ${currentScore - targetScore}P 높음"
         } else {
             if (isEn) "Now ${currentScore}P · ${targetScore - currentScore}P below the floor (${targetScore}P)"
-            else "지금 ${currentScore}P · 방어선(${targetScore}P)까지 ${targetScore - currentScore}P 필요"
+            else "지금 ${currentScore}P · 목표(${targetScore}P)까지 ${targetScore - currentScore}P 필요"
         }
         GoalKind.APP -> if (appName == null) {
             if (isEn) "No app selected" else "아직 앱을 고르지 않았습니다"

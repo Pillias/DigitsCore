@@ -68,15 +68,14 @@ object IndexShareCard {
         val sub = if (c.isEn) "Core Index · last 24 hours · ${c.dateText}" else "코어 지수 · 최근 24시간 · ${c.dateText}"
         canvas.drawText(sub, cx, 188f, text(32f, TEXT_SUB))
 
-        // 가운데: 지수 링 (1~99)
-        val radius = 250f
+        // 가운데: 홈 첫 화면과 같은 도룡뇽 게이지, 지수와 단계는 링 안쪽(가운데 막대 아래)에
+        val gaugeSize = 600
         val cy = 500f
-        val ring = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
-        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 36f; strokeCap = Paint.Cap.ROUND }
-        canvas.drawArc(ring, 0f, 360f, false, stroke.apply { color = TRACK })
-        canvas.drawArc(ring, -90f, 360f * c.score.coerceIn(1, 99) / 99f, false, stroke.apply { color = fill })
-        canvas.drawText(c.score.toString(), cx, cy + 70f, text(210f, TEXT_MAIN, bold))
-        canvas.drawText(c.tierName, cx, cy + 150f, text(52f, accent, bold))
+        val gauge = com.digitscore.app.ui.components.SalamanderGaugeBitmap.create(context, c.score, gaugeSize)
+        canvas.drawBitmap(gauge, cx - gaugeSize / 2f, cy - gaugeSize / 2f, null)
+        val unit = gaugeSize / 236f
+        canvas.drawText(c.score.toString(), cx, cy + 36f * unit, text(64f * unit, TEXT_MAIN, bold))
+        canvas.drawText(c.tierName, cx, cy + 60f * unit, text(14f * unit, accent, bold))
 
         // 아래: 도룡뇽과 연속 기록
         val stageRes = when (c.salamanderStage.coerceIn(1, StreakRewards.MAX_STAGE)) {
