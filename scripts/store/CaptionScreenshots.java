@@ -31,17 +31,17 @@ public class CaptionScreenshots {
     static final Color SUB = new Color(0x9A, 0xA8, 0xBC);
     static final Color ACCENT = new Color(0x2E, 0xCC, 0x71);
 
-    // 순서: 대시보드, 통계, 오늘의 목표, 공유 카드
+    // 순서: 홈 첫 화면(지수·그래프·목표), 위로 민 홈(평균과 비교), 통계, 공유 카드
     static final String[][] KO = {
         {"폰 사용을 점수 하나로", "강제 잠금 없이, 사용과 휴식의 균형을 1~99점으로"},
+        {"다른 사용자 평균과 비교", "원하는 사람만 참여, 순위 없이 내 위치만"},
         {"언제 많이 썼는지 한눈에", "시간별·일별·요일별 지수와 사용 흐름"},
-        {"목표는 세 가지만", "지수 방어선 · 관리 앱 시간 · 잠금 해제"},
         {"오늘의 지수를 나눠 보세요", "도룡뇽과 함께 카드 한 장으로 공유"},
     };
     static final String[][] EN = {
         {"Your phone use in one score", "No forced locks. Use and rest as one 1–99 index"},
+        {"Compare with other users", "Opt-in, no rankings, just where you stand"},
         {"See when you used it most", "Hourly, daily and weekday views"},
-        {"Just three daily goals", "Index floor · managed app time · unlocks"},
         {"Share today's index", "One card with your salamander"},
     };
 
