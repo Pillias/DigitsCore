@@ -103,9 +103,10 @@ DigitsCore가 처음으로 인터넷을 쓰는 기능입니다. **기본 꺼짐*
 
 ## 통신 규칙
 
-- 주소: 빌드 설정 `digitscore.benchmarkBaseUrl`(Gradle 속성) 또는 환경변수 `DIGITSCORE_BENCHMARK_BASE_URL`. 비어 있으면 설정에 참여 항목이 나타나지 않고 앱은 인터넷을 쓰지 않습니다.
+- 주소: 빌드 설정 `digitscore.benchmarkBaseUrl`(Gradle 속성, `gradle.properties`에 운영 주소) 또는 환경변수 `DIGITSCORE_BENCHMARK_BASE_URL`(우선). 비어 있으면 설정에 참여 항목이 나타나지 않고 앱은 인터넷을 쓰지 않습니다.
 - `POST {base}/v1/daily` 본문은 위 JSON. 같은 `pid`·`date`는 서버가 덮어씁니다.
 - `POST {base}/v1/delete` 본문 `{"pids": ["…"]}`. 그 ID들의 모든 기록을 지웁니다.
-- `GET {base}/v1/benchmark_v1.json` (`If-None-Match` 지원).
-- HTTPS만 씁니다. 쿠키·계정 헤더는 보내지 않습니다. 서버는 IP 주소를 저장하지 않습니다.
+- `GET {base}/v1/benchmark_v1.json` (`If-None-Match` 지원). 첫 주간 집계 전에는 404이고 앱은 다음 주기에 다시 받습니다.
+- HTTPS만 씁니다. 쿠키·계정 헤더는 보내지 않습니다. 서버는 IP 주소를 저장하지 않습니다(IP 컬럼 없음, Workers 로그·추적·Logpush 꺼짐).
+- 서버 코드·배포 절차: `server/benchmark-worker/` (Cloudflare Workers + D1, 위치 힌트 APAC).
 - 작업은 JobScheduler로 6시간마다 네트워크가 있을 때 돕니다. 전날 요약이 이미 보내졌으면 아무것도 하지 않습니다. 실패하면 다음 주기에 다시 시도하고, 3일이 지난 요약은 버립니다.

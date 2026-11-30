@@ -75,6 +75,7 @@ v1.1은 `INTERNET`·`ACCESS_NETWORK_STATE` 권한을 추가하고, 사용자가 
 | 전송 중 암호화 | 예 | HTTPS만 사용 |
 | 삭제 요청 | 예 | 앱 안에서 참여 끄기 → 서버 삭제 요청, 서버 원본 365일 뒤 자동 삭제 |
 | 제3자 공유 | 없음 | Cloudflare는 처리 위탁(서비스 제공자) |
+| IP 주소 | 수집 안 함 | 전송에만 쓰이고 저장하지 않음(서버에 IP 컬럼 없음, Workers 로그·추적·Logpush 꺼짐). Console 검토 때 '일시 처리' 예외에 해당하는지 다시 확인 |
 
 함께 바꿀 것: 스토어 설명의 '인터넷 권한 없음' 문구(`docs/store-listing/play_listing.md`, 반영함), 개인정보처리방침 4절(`docs/privacy.html`, 반영함), velog 글의 오프라인 문구.
 

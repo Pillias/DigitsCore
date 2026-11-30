@@ -153,7 +153,7 @@
     <div class="header">
       <span class="badge">DigitsCore Official Legal Document</span>
       <h1>DigitsCore 개인정보처리방침</h1>
-      <div class="date">최종 수정일: 2026년 11월 28일 · 4절(다른 사용자 평균)은 v1.1부터 적용</div>
+      <div class="date">최종 수정일: 2026년 11월 30일 · 4절(다른 사용자 평균)은 v1.1부터 적용</div>
     </div>
 
     <!-- Language Selector -->
@@ -205,7 +205,7 @@
         <li><strong>참여 ID:</strong> 기기에서 만든 무작위 값이며 30일마다 바뀝니다. 계정·광고 ID·기기 식별자와 연결하지 않습니다.</li>
         <li><strong>보내지 않는 것:</strong> 앱 이름·패키지 이름, 앱별 사용 시간, 시각 단위 사용 기록, 위치, 기기 모델명, 이메일·전화번호·계정·광고 ID, 정확한 나이</li>
         <li><strong>평균표:</strong> 서버는 주 1회 최근 28일 자료로 평균·표준편차 표를 만들어 앱에 내려보냅니다. 서로 다른 참여자가 5명 미만인 칸은 표에 넣지 않습니다.</li>
-        <li><strong>보관과 삭제:</strong> 서버에 보낸 하루 요약은 365일 뒤 자동 삭제됩니다. 참여를 끄거나 [모든 사용 기록 즉시 삭제]를 누르면 앱이 지금까지 쓴 모든 참여 ID의 서버 기록 삭제를 바로 요청합니다(네트워크가 없으면 연결될 때 보냅니다). 서버는 요청을 받은 IP 주소를 저장하지 않습니다.</li>
+        <li><strong>보관과 삭제:</strong> 서버에 보낸 하루 요약은 365일 뒤 자동 삭제됩니다. 참여를 끄거나 [모든 사용 기록 즉시 삭제]를 누르면 앱이 지금까지 쓴 모든 참여 ID의 서버 기록 삭제를 바로 요청합니다(네트워크가 없으면 연결될 때 보냅니다). 서버는 요청을 받은 IP 주소를 저장하지 않습니다. Cloudflare 네트워크는 요청을 전달하는 과정에서 접속 IP를 처리하지만, 서비스는 이를 읽거나 기록하지 않고 서버 로그 기능도 꺼 두었습니다.</li>
         <li><strong>전송 보호:</strong> HTTPS로만 전송합니다. 서버 주소를 사용하는 별도 SDK는 없습니다.</li>
         <li><strong>처리 위탁 및 국외 이전:</strong> 이전받는 자 Cloudflare, Inc.(서버 운영), 이전 국가: Cloudflare 아시아·태평양 지역 데이터센터, 이전 항목: 위 '보내는 항목'과 선택 입력, 이전 시기·방법: 참여 중 하루 1회 HTTPS 전송, 보유 기간: 365일. 참여하지 않으면 이전되지 않으며, 참여를 끄는 것으로 언제든 거부할 수 있습니다.</li>
       </ul>
@@ -270,7 +270,7 @@
         <li><strong>Participant ID:</strong> a random value created on the device that changes every 30 days, never linked to accounts, advertising IDs or device identifiers.</li>
         <li><strong>Never sent:</strong> app names or packages, per-app time, time-stamped usage, location, device model, email, phone, accounts, advertising ID, exact age.</li>
         <li><strong>Averages:</strong> once a week the server builds a table of averages from the last 28 days. Groups with fewer than 5 different participants are left out.</li>
-        <li><strong>Retention and deletion:</strong> summaries are deleted automatically after 365 days. Turning the feature off, or deleting all history, immediately requests deletion for every participant ID the app has used. The server does not store IP addresses.</li>
+        <li><strong>Retention and deletion:</strong> summaries are deleted automatically after 365 days. Turning the feature off, or deleting all history, immediately requests deletion for every participant ID the app has used. The server does not store IP addresses. Cloudflare's network processes the connecting IP address to deliver the request, but the service does not read or record it, and server logging is turned off.</li>
         <li><strong>Processor and location:</strong> Cloudflare, Inc. operates the server in its Asia-Pacific data centers. Data is sent over HTTPS only.</li>
       </ul>
 
