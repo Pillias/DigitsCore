@@ -34,11 +34,17 @@ object BenchmarkStore {
     private val lock = Any()
     private val tableFlow = MutableStateFlow<String?>(null)
     private var tableLoaded = false
+    private var enabledFlow: MutableStateFlow<Boolean>? = null
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_ENABLED, false)
+
+    /** 참여 여부를 화면이 바로 따라가게 합니다(참여하자마자 추정 평균을 보여 주기 위함). */
+    fun enabledState(context: Context): StateFlow<Boolean> = synchronized(lock) {
+        enabledFlow ?: MutableStateFlow(isEnabled(context)).also { enabledFlow = it }
+    }.asStateFlow()
 
     fun joinedDate(context: Context): LocalDate? =
         prefs(context).getString(KEY_JOINED, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -64,6 +70,7 @@ object BenchmarkStore {
             .remove(KEY_LAST_UPLOADED)
             .also { writeIds(it, ids) }
             .commit()
+        enabledFlow?.value = true
     }
 
     fun updateProfile(context: Context, profile: BenchmarkProfile) {
@@ -85,6 +92,7 @@ object BenchmarkStore {
             .putString(KEY_PENDING_DELETE, JSONArray(pending).toString())
             .commit()
         tableFlow.value = null
+        enabledFlow?.value = false
     }
 
     fun idState(context: Context): ParticipantIds.State {

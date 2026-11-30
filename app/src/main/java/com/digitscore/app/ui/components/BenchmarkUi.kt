@@ -18,13 +18,30 @@ import com.digitscore.app.engine.ScoreModel
 import com.digitscore.app.ui.theme.DigitsTextSize
 import java.time.LocalDate
 
-/** 참여 중이고 평균표를 받아 두었을 때만 표를 돌려줍니다. 아니면 null(화면에 아무것도 더하지 않음). */
+/**
+ * 참여 중일 때 비교에 쓸 표. 서버 표에 오늘 쓸 칸(5명 이상)이 있으면 그 표, 아니면 앱에 든 추정표
+ * ([BenchmarkTable.isEstimate] = true, 화면에는 '추정 평균'). 참여 중이 아니면 null(화면에 아무것도 더하지 않음).
+ */
 @Composable
 fun rememberBenchmarkTable(): BenchmarkTable? {
     if (!BenchmarkSync.isAvailable) return null
     val context = LocalContext.current
+    val enabled by remember { BenchmarkStore.enabledState(context) }.collectAsState()
     val json by remember { BenchmarkStore.tableJson(context) }.collectAsState()
-    return remember(json) { json?.let { BenchmarkTable.parse(it, ScoreModel.CURRENT_STORED) } }
+    return remember(json, enabled) {
+        if (!enabled) null
+        else com.digitscore.app.data.benchmark.BenchmarkTables.choose(
+            json?.let { BenchmarkTable.parse(it, ScoreModel.CURRENT_STORED) },
+            com.digitscore.app.data.benchmark.BenchmarkEstimate.table(ScoreModel.CURRENT_STORED),
+            com.digitscore.app.data.benchmark.DayType.of(LocalDate.now())
+        )
+    }
+}
+
+/** '다른 사용자 평균' 또는 '추정 평균'. */
+fun benchmarkLabel(table: BenchmarkTable?, isEn: Boolean): String = when {
+    table?.isEstimate == true -> if (isEn) "Estimated avg" else "추정 평균"
+    else -> if (isEn) "Other users avg" else "다른 사용자 평균"
 }
 
 /** 오늘과 같은 요일 유형(평일·주말) 칸. 없으면 전체 칸. */
@@ -40,7 +57,8 @@ fun BenchmarkAverageLine(
     mine: Double,
     stat: BenchmarkTable.Stat?,
     format: (Double) -> String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    estimate: Boolean = false
 ) {
     stat ?: return
     val context = LocalContext.current
@@ -51,7 +69,8 @@ fun BenchmarkAverageLine(
         Versus.LESS -> if (isEn) "less than average" else "평균보다 적음"
     }
     Text(
-        text = (if (isEn) "Other users avg " else "다른 사용자 평균 ") + format(stat.mean) + " · " + verdict,
+        text = (if (estimate) (if (isEn) "Estimated avg " else "추정 평균 ") else (if (isEn) "Other users avg " else "다른 사용자 평균 ")) +
+            format(stat.mean) + " · " + verdict,
         fontSize = DigitsTextSize.caption,
         color = MaterialTheme.colorScheme.outline,
         modifier = modifier

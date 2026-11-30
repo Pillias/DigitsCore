@@ -452,6 +452,7 @@ fun DashboardScreen(
                         guidance = guidance,
                         usualDiff = usualDiff,
                         benchmarkDiff = benchmarkDiff,
+                        benchmarkEstimated = benchmarkTable?.isEstimate == true,
                         restGainPoints = restGainPoints,
                         onScoreDetailClick = { showScoreDetailModal = true },
                         onTrendDetailClick = onNavigateToStatistics
@@ -1870,6 +1871,7 @@ private fun CoreIndexHeroCard(
     guidance: CoreIndexGuidance?,
     usualDiff: Int? = null,
     benchmarkDiff: Int? = null,
+    benchmarkEstimated: Boolean = false,
     restGainPoints: Int? = null,
     onScoreDetailClick: () -> Unit,
     onTrendDetailClick: () -> Unit
@@ -1969,11 +1971,15 @@ private fun CoreIndexHeroCard(
                     }
                     // 다른 사용자 평균과 비교 한 줄 (참여 중일 때만, 쉼 안내가 떠 있는 동안은 숨김)
                     if (restGainPoints == null && benchmarkDiff != null) {
+                        // 참여자가 5명 모이기 전에는 앱에 든 추정 평균과 비교합니다(라벨로 구분).
+                        val estimated = benchmarkEstimated
+                        val othersKo = if (estimated) "추정 평균" else "사용자 평균"
+                        val othersEn = if (estimated) "est. avg" else "others"
                         Text(
                             text = when {
-                                benchmarkDiff > 0 -> if (isEn) "+${benchmarkDiff}P vs others" else "사용자 평균 +${benchmarkDiff}P"
-                                benchmarkDiff < 0 -> if (isEn) "${benchmarkDiff}P vs others" else "사용자 평균 ${benchmarkDiff}P"
-                                else -> if (isEn) "Same as others" else "사용자 평균과 같음"
+                                benchmarkDiff > 0 -> if (isEn) "+${benchmarkDiff}P vs $othersEn" else "$othersKo +${benchmarkDiff}P"
+                                benchmarkDiff < 0 -> if (isEn) "${benchmarkDiff}P vs $othersEn" else "$othersKo ${benchmarkDiff}P"
+                                else -> if (isEn) "Same as $othersEn" else "${othersKo}과 같음"
                             },
                             fontSize = DigitsTextSize.tiny,
                             fontWeight = FontWeight.Medium,
@@ -3363,7 +3369,8 @@ fun UnlockDetailDialog(
                     com.digitscore.app.ui.components.BenchmarkAverageLine(
                         mine = unlockCount.toDouble(),
                         stat = com.digitscore.app.ui.components.benchmarkTodayCell(table)?.unlocks,
-                        format = { com.digitscore.app.i18n.formatCountSmallUnit(kotlin.math.round(it).toInt()).text }
+                        format = { com.digitscore.app.i18n.formatCountSmallUnit(kotlin.math.round(it).toInt()).text },
+                        estimate = table.isEstimate
                     )
                 }
             }
@@ -3781,7 +3788,8 @@ fun DistractingDetailDialog(
                     com.digitscore.app.ui.components.BenchmarkAverageLine(
                         mine = distractingMillis / 60_000.0,
                         stat = com.digitscore.app.ui.components.benchmarkTodayCell(table)?.managedMinutes,
-                        format = { formatInsightDuration((it * 60_000).toLong()) }
+                        format = { formatInsightDuration((it * 60_000).toLong()) },
+                        estimate = table.isEstimate
                     )
                 }
             }

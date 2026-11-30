@@ -3,14 +3,16 @@ package com.digitscore.app.data.benchmark
 import org.json.JSONObject
 
 /**
- * 서버가 주 1회 만드는 `benchmark_v1.json`. 형식은 docs/BENCHMARK.md와 같습니다.
+ * 서버가 하루 두 번 만드는 `benchmark_v1.json`. 형식은 docs/BENCHMARK.md와 같습니다.
  *
  * 서버가 5명 미만 칸을 빼고 보내지만, 앱도 [MIN_PARTICIPANTS] 미만 칸과 다른 점수 모델 표는 버립니다.
  */
 data class BenchmarkTable(
     val generatedAt: String,
     val modelVersion: Int,
-    val cells: List<Cell>
+    val cells: List<Cell>,
+    /** true면 서버의 실제 평균이 아니라 앱에 든 [BenchmarkEstimate]. 화면에 '추정 평균'으로 표시합니다. */
+    val isEstimate: Boolean = false
 ) {
     data class Stat(val mean: Double, val sd: Double)
 
@@ -112,4 +114,10 @@ object BenchmarkComparison {
         val reference = cell.hourly.getOrNull(hourOfDay) ?: cell.avg ?: return null
         return kotlin.math.round(currentExactScore - reference.mean).toInt()
     }
+}
+
+object BenchmarkTables {
+    /** 서버 표에 오늘 쓸 칸(같은 요일 유형 또는 전체)이 있으면 서버 표, 없으면 추정표. 둘을 섞지 않습니다. */
+    fun choose(real: BenchmarkTable?, estimate: BenchmarkTable?, dayType: DayType): BenchmarkTable? =
+        real?.takeIf { it.cellFor(dayType) != null } ?: estimate
 }

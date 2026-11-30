@@ -50,7 +50,7 @@ describe("buildCell five-person rule", () => {
   });
 });
 
-describe("weekly aggregation", () => {
+describe("aggregation", () => {
   it("uses the 28 dates before the run", () => {
     expect(windowFor(TODAY)).toEqual({ from: "2026-11-09", to: "2026-12-06" });
   });

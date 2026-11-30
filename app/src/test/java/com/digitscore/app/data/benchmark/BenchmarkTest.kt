@@ -246,23 +246,23 @@ class BenchmarkSyncPlanTest {
     }
 
     @Test
-    fun neverSendsDaysBeforeJoiningAndDropsOldDays() {
+    fun sendsRecentDaysRightAfterJoiningAndDropsOldDays() {
+        // 오늘 참여: 최근 5일(어제까지)을 바로 보냅니다. 오늘은 보내지 않습니다.
         val joinedToday = BenchmarkSyncPlan.plan(true, today, today, null, 0L, 0L, emptyList())
-        assertTrue(joinedToday.uploadDates.isEmpty())
-        val joinedYesterday = BenchmarkSyncPlan.plan(true, today, today.minusDays(1), null, 0L, 0L, emptyList())
-        assertEquals(listOf(today.minusDays(1)), joinedYesterday.uploadDates)
-        // 오래 오프라인이었으면 최근 3일만
+        assertEquals((5L downTo 1L).map { today.minusDays(it) }, joinedToday.uploadDates)
+        // 오래 오프라인이었으면 최근 5일만
         val offline = BenchmarkSyncPlan.plan(true, today, today.minusDays(30), today.minusDays(10), 0L, 0L, emptyList())
-        assertEquals(listOf(today.minusDays(3), today.minusDays(2), today.minusDays(1)), offline.uploadDates)
+        assertEquals((5L downTo 1L).map { today.minusDays(it) }, offline.uploadDates)
     }
 
     @Test
-    fun refreshesTableWeekly() {
+    fun refreshesTableTwiceADay() {
+        val hour = 3_600_000L
         fun fetch(fetchedAt: Long, now: Long) =
             BenchmarkSyncPlan.plan(true, today, today.minusDays(9), today.minusDays(1), fetchedAt, now, emptyList()).fetchTable
         assertTrue(fetch(0L, 5 * day))
-        assertFalse(fetch(day, 7 * day))
-        assertTrue(fetch(day, 8 * day))
+        assertFalse(fetch(day, day + 11 * hour))
+        assertTrue(fetch(day, day + 12 * hour))
         assertTrue(fetch(9 * day, 8 * day)) // 시계 역행
     }
 }

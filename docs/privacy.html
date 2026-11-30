@@ -165,7 +165,7 @@
     <!-- Korean Content -->
     <div id="ko-content">
       <div class="highlight-box">
-        <strong>핵심 요약:</strong> DigitsCore는 사용자의 사용 기록을 외부 서버로 전송하지 않습니다. 광고 SDK나 서드파티 분석 SDK가 없으며, 사용 기록은 기기 안에서만 처리되고 SQLCipher와 Android Keystore로 암호화됩니다. 예외는 사용자가 설정에서 직접 켠 <strong>다른 사용자 평균</strong>(v1.1, 기본 꺼짐) 하나이며, 이 경우에도 앱 이름이나 앱별 사용 시간 없이 하루 1회 전날 요약만 보냅니다(아래 4절).
+        <strong>핵심 요약:</strong> DigitsCore는 사용자의 사용 기록을 외부 서버로 전송하지 않습니다. 광고 SDK나 서드파티 분석 SDK가 없으며, 사용 기록은 기기 안에서만 처리되고 SQLCipher와 Android Keystore로 암호화됩니다. 예외는 사용자가 설정에서 직접 켠 <strong>다른 사용자 평균</strong>(v1.1, 기본 꺼짐) 하나이며, 이 경우에도 앱 이름이나 앱별 사용 시간 없이 끝난 하루의 요약만 보냅니다(아래 4절).
       </div>
 
       <h2>1. 처리하는 정보</h2>
@@ -200,14 +200,14 @@
       <h2>4. 다른 사용자 평균 (선택 참여, 기본 꺼짐)</h2>
       <p>설정 &gt; 데이터에서 사용자가 직접 켠 경우에만 동작합니다. 목적은 순위가 아니라 내 코어 지수가 다른 사용자 평균과 비교해 어디쯤인지 보여 주는 것입니다. 순위표와 백분위는 만들지 않습니다.</p>
       <ul>
-        <li><strong>보내는 항목 (하루 1회, 전날 요약):</strong> 코어 지수 마지막·평균·최저·최고와 시간별 값(24칸), 10분 단위로 반올림한 관리 앱 시간과 화면 시간, 잠금 해제 수와 그 지수 효과, 가장 긴 쉼, 목표 설정 여부와 달성 수, 연속 일수 구간, 사용 기간 구간, 측정 비율과 지난 기록 불러오기 여부, 제조사 구간(삼성·구글·샤오미·기타), Android 주 버전, 점수 모델 버전, 앱 버전, 날짜와 시간대, 평일·주말 구분</li>
+        <li><strong>보내는 항목 (끝난 하루의 요약, 참여 직후 최근 5일, 이후 하루 1개):</strong> 코어 지수 마지막·평균·최저·최고와 시간별 값(24칸), 10분 단위로 반올림한 관리 앱 시간과 화면 시간, 잠금 해제 수와 그 지수 효과, 가장 긴 쉼, 목표 설정 여부와 달성 수, 연속 일수 구간, 사용 기간 구간, 측정 비율과 지난 기록 불러오기 여부, 제조사 구간(삼성·구글·샤오미·기타), Android 주 버전, 점수 모델 버전, 앱 버전, 날짜와 시간대, 평일·주말 구분</li>
         <li><strong>선택 입력:</strong> 연령대(14~19세·20대·30대·40대·50대 이상), 성별, 생활 유형(직장인·학생·기타). 모두 '응답 안 함'이 기본입니다. 만 14세 미만은 참여할 수 없습니다.</li>
         <li><strong>참여 ID:</strong> 기기에서 만든 무작위 값이며 30일마다 바뀝니다. 계정·광고 ID·기기 식별자와 연결하지 않습니다.</li>
         <li><strong>보내지 않는 것:</strong> 앱 이름·패키지 이름, 앱별 사용 시간, 시각 단위 사용 기록, 위치, 기기 모델명, 이메일·전화번호·계정·광고 ID, 정확한 나이</li>
-        <li><strong>평균표:</strong> 서버는 주 1회 최근 28일 자료로 평균·표준편차 표를 만들어 앱에 내려보냅니다. 서로 다른 참여자가 5명 미만인 칸은 표에 넣지 않습니다.</li>
+        <li><strong>평균표:</strong> 서버는 하루 2회 최근 28일 자료로 평균·표준편차 표를 만들어 앱에 내려보냅니다. 서로 다른 참여자가 5명 미만인 칸은 표에 넣지 않습니다. 비교할 칸이 아직 없으면 앱은 일반적인 사용량으로 계산해 앱에 넣어 둔 <strong>추정 평균</strong>과 비교하고, 화면에 '추정 평균'으로 표시합니다. 추정 평균은 다른 사용자의 기록이 아닙니다.</li>
         <li><strong>보관과 삭제:</strong> 서버에 보낸 하루 요약은 365일 뒤 자동 삭제됩니다. 참여를 끄거나 [모든 사용 기록 즉시 삭제]를 누르면 앱이 지금까지 쓴 모든 참여 ID의 서버 기록 삭제를 바로 요청합니다(네트워크가 없으면 연결될 때 보냅니다). 서버는 요청을 받은 IP 주소를 저장하지 않습니다. Cloudflare 네트워크는 요청을 전달하는 과정에서 접속 IP를 처리하지만, 서비스는 이를 읽거나 기록하지 않고 서버 로그 기능도 꺼 두었습니다.</li>
         <li><strong>전송 보호:</strong> HTTPS로만 전송합니다. 서버 주소를 사용하는 별도 SDK는 없습니다.</li>
-        <li><strong>처리 위탁 및 국외 이전:</strong> 이전받는 자 Cloudflare, Inc.(서버 운영), 이전 국가: Cloudflare 아시아·태평양 지역 데이터센터, 이전 항목: 위 '보내는 항목'과 선택 입력, 이전 시기·방법: 참여 중 하루 1회 HTTPS 전송, 보유 기간: 365일. 참여하지 않으면 이전되지 않으며, 참여를 끄는 것으로 언제든 거부할 수 있습니다.</li>
+        <li><strong>처리 위탁 및 국외 이전:</strong> 이전받는 자 Cloudflare, Inc.(서버 운영), 이전 국가: Cloudflare 아시아·태평양 지역 데이터센터, 이전 항목: 위 '보내는 항목'과 선택 입력, 이전 시기·방법: 참여 직후와 이후 참여 중 하루 1회 이상 HTTPS 전송, 보유 기간: 365일. 참여하지 않으면 이전되지 않으며, 참여를 끄는 것으로 언제든 거부할 수 있습니다.</li>
       </ul>
 
       <h2>5. 보유 및 삭제</h2>
@@ -239,7 +239,7 @@
     <!-- English Summary Content -->
     <div id="en-content" class="en-section">
       <div class="highlight-box">
-        <strong>Executive Summary:</strong> DigitsCore does NOT transmit your usage history to any external server. App usage data, unlock counts, and Core Index scores are processed and stored on your device; usage history is encrypted with SQLCipher and Android Keystore. No ads, no analytics SDKs. The only exception is the optional <strong>Compare with other users</strong> feature (v1.1, off by default): if you turn it on, a daily summary of the previous day is sent without app names or per-app time (Section 4).
+        <strong>Executive Summary:</strong> DigitsCore does NOT transmit your usage history to any external server. App usage data, unlock counts, and Core Index scores are processed and stored on your device; usage history is encrypted with SQLCipher and Android Keystore. No ads, no analytics SDKs. The only exception is the optional <strong>Compare with other users</strong> feature (v1.1, off by default): if you turn it on, summaries of finished days are sent without app names or per-app time (Section 4).
       </div>
 
       <h2>1. Information Processed (On-Device Only)</h2>
@@ -265,11 +265,11 @@
 
       <h2>4. Compare with Other Users (Optional, Off by Default)</h2>
       <ul>
-        <li><strong>What is sent (once a day, previous day only):</strong> final, average, lowest and highest Core Index and 24 hourly values; managed-app and screen time rounded to 10 minutes; unlock count and its index effect; longest rest; whether goals were set and how many were met; streak and usage-period ranges; measurement coverage and whether the day was imported; maker group (Samsung, Google, Xiaomi, other); Android major version; score model and app version; date, time zone and weekday/weekend.</li>
+        <li><strong>What is sent (summaries of finished days: the last 5 days right after joining, then one per day):</strong> final, average, lowest and highest Core Index and 24 hourly values; managed-app and screen time rounded to 10 minutes; unlock count and its index effect; longest rest; whether goals were set and how many were met; streak and usage-period ranges; measurement coverage and whether the day was imported; maker group (Samsung, Google, Xiaomi, other); Android major version; score model and app version; date, time zone and weekday/weekend.</li>
         <li><strong>Optional answers:</strong> age range (14-19, 20s, 30s, 40s, 50+), gender, daily life type (working, student, other). All default to "Prefer not to say". Under-14s cannot join.</li>
         <li><strong>Participant ID:</strong> a random value created on the device that changes every 30 days, never linked to accounts, advertising IDs or device identifiers.</li>
         <li><strong>Never sent:</strong> app names or packages, per-app time, time-stamped usage, location, device model, email, phone, accounts, advertising ID, exact age.</li>
-        <li><strong>Averages:</strong> once a week the server builds a table of averages from the last 28 days. Groups with fewer than 5 different participants are left out.</li>
+        <li><strong>Averages:</strong> twice a day the server builds a table of averages from the last 28 days. Groups with fewer than 5 different participants are left out. Until a group is available, the app compares you with an <strong>estimated average</strong> built into the app from typical usage, labeled "Estimated avg". It is not based on other users' records.</li>
         <li><strong>Retention and deletion:</strong> summaries are deleted automatically after 365 days. Turning the feature off, or deleting all history, immediately requests deletion for every participant ID the app has used. The server does not store IP addresses. Cloudflare's network processes the connecting IP address to deliver the request, but the service does not read or record it, and server logging is turned off.</li>
         <li><strong>Processor and location:</strong> Cloudflare, Inc. operates the server in its Asia-Pacific data centers. Data is sent over HTTPS only.</li>
       </ul>

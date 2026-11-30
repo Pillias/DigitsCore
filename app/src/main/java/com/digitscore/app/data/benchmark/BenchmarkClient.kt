@@ -7,12 +7,15 @@ import java.net.URL
 
 /** 서버와 주고받는 세 가지 요청. 시험에서는 가짜 구현을 씁니다. */
 interface BenchmarkTransport {
-    fun postDaily(body: JSONObject): Boolean
+    fun postDaily(body: JSONObject): UploadResult
     fun delete(ids: List<String>): Boolean
     /** 304면 [TableResponse.notModified]. 실패면 null. */
     fun fetchTable(etag: String?): TableResponse?
 
     data class TableResponse(val body: String?, val etag: String?, val notModified: Boolean)
+
+    /** SENT: 저장됨. REJECTED: 서버가 이 요약을 받지 않음(다시 보내도 같음). FAILED: 네트워크·서버 문제로 나중에 다시. */
+    enum class UploadResult { SENT, REJECTED, FAILED }
 }
 
 /**
@@ -26,10 +29,19 @@ class HttpBenchmarkTransport(baseUrl: String) : BenchmarkTransport {
         require(base.startsWith("https://")) { "Benchmark endpoint must use HTTPS" }
     }
 
-    override fun postDaily(body: JSONObject): Boolean = post("$base/v1/daily", body.toString())
+    override fun postDaily(body: JSONObject): BenchmarkTransport.UploadResult {
+        val code = post("$base/v1/daily", body.toString()) ?: return BenchmarkTransport.UploadResult.FAILED
+        return when {
+            code in 200..299 -> BenchmarkTransport.UploadResult.SENT
+            // 408·429는 잠시 뒤 다시. 그 밖의 4xx(형식·날짜 범위)는 다시 보내도 같으므로 건너뜁니다.
+            code == 408 || code == 429 -> BenchmarkTransport.UploadResult.FAILED
+            code in 400..499 -> BenchmarkTransport.UploadResult.REJECTED
+            else -> BenchmarkTransport.UploadResult.FAILED
+        }
+    }
 
     override fun delete(ids: List<String>): Boolean =
-        ids.isEmpty() || post("$base/v1/delete", JSONObject().put("pids", JSONArray(ids)).toString())
+        ids.isEmpty() || post("$base/v1/delete", JSONObject().put("pids", JSONArray(ids)).toString()) in 200..299
 
     override fun fetchTable(etag: String?): BenchmarkTransport.TableResponse? = runCatching {
         val conn = open("$base/v1/benchmark_v1.json", "GET")
@@ -52,17 +64,18 @@ class HttpBenchmarkTransport(baseUrl: String) : BenchmarkTransport {
         }
     }.getOrNull()
 
-    private fun post(url: String, json: String): Boolean = runCatching {
+    /** 응답 코드. 연결 실패면 null. */
+    private fun post(url: String, json: String): Int? = runCatching {
         val conn = open(url, "POST")
         try {
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             conn.outputStream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
-            conn.responseCode in 200..299
+            conn.responseCode
         } finally {
             conn.disconnect()
         }
-    }.getOrDefault(false)
+    }.getOrNull()
 
     private fun open(url: String, method: String): HttpURLConnection =
         (URL(url).openConnection() as HttpURLConnection).apply {

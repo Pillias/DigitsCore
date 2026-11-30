@@ -3,7 +3,7 @@
  *
  *   POST /v1/daily              upsert one daily summary (schema 1) by pid + date
  *   POST /v1/delete             {"pids": [...]} delete every row of those IDs
- *   GET  /v1/benchmark_v1.json  weekly averages table, ETag / If-None-Match
+ *   GET  /v1/benchmark_v1.json  averages table (rebuilt twice a day), ETag / If-None-Match
  *
  * Privacy: this code never reads `CF-Connecting-IP`, `X-Forwarded-For` or `request.cf`,
  * never logs, and stores no IP or receive time. Rate limits are keyed by participant ID
@@ -13,7 +13,7 @@
 import { pruneOldRows, publishBenchmark, TABLE_NAME } from "./aggregate";
 import { todayEpochDay, validateDaily, validateDelete, type DailyRow } from "./validate";
 
-export const WEEKLY_CRON = "0 0 * * MON";
+export const PUBLISH_CRON = "0 0,12 * * *";
 export const DAILY_CRON = "30 1 * * *";
 
 /** A daily summary is ~1 KB; delete with 64 IDs is ~2.5 KB. */
@@ -196,7 +196,7 @@ export async function handleRequest(request: Request, env: Env, nowMs = Date.now
 
 export async function handleScheduled(cron: string, env: Env, nowMs = Date.now()): Promise<void> {
   const today = todayEpochDay(nowMs);
-  if (cron === WEEKLY_CRON) await publishBenchmark(env.DB, today);
+  if (cron === PUBLISH_CRON) await publishBenchmark(env.DB, today);
   else if (cron === DAILY_CRON) await pruneOldRows(env.DB, today);
 }
 

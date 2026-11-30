@@ -56,9 +56,13 @@ object BenchmarkSync {
                 BenchmarkStore.markUploaded(app, date)
                 continue
             }
-            if (!transport.postDaily(summary.toJson())) {
-                Log.i(TAG, "Daily summary upload failed; retrying next period")
-                break
+            when (transport.postDaily(summary.toJson())) {
+                BenchmarkTransport.UploadResult.FAILED -> {
+                    Log.i(TAG, "Daily summary upload failed; retrying next period")
+                    break
+                }
+                BenchmarkTransport.UploadResult.REJECTED -> Log.i(TAG, "Daily summary rejected; skipping that day")
+                BenchmarkTransport.UploadResult.SENT -> Unit
             }
             BenchmarkStore.markUploaded(app, date)
         }
