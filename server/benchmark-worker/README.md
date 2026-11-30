@@ -94,7 +94,7 @@ curl -i http://localhost:8787/v1/benchmark_v1.json
 cd server/benchmark-worker && npm ci && npx wrangler login
 ```
 
-2. D1을 APAC 위치 힌트로 만들기. 출력된 `database_id`를 [wrangler.jsonc](wrangler.jsonc)의 `00000000-…` 자리에 넣습니다.
+2. D1을 APAC 위치 힌트로 만들기(완료, 2026-11-30). 새로 만들 때는 출력된 `database_id`를 [wrangler.jsonc](wrangler.jsonc)의 `DB` 항목에 넣고, wrangler가 자동으로 더한 두 번째 항목은 지웁니다.
 
 ```bash
 npx wrangler d1 create digitscore-benchmark --location=apac
