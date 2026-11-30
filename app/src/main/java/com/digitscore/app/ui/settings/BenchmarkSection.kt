@@ -139,7 +139,7 @@ fun BenchmarkParticipationCard() {
 }
 
 @Composable
-private fun BenchmarkJoinDialog(isEn: Boolean, onDismiss: () -> Unit, onJoin: (BenchmarkProfile) -> Unit) {
+internal fun BenchmarkJoinDialog(isEn: Boolean, onDismiss: () -> Unit, onJoin: (BenchmarkProfile) -> Unit) {
     var age by remember { mutableStateOf(AgeBand.NONE) }
     var gender by remember { mutableStateOf(Gender.NONE) }
     var lifestyle by remember { mutableStateOf(Lifestyle.NONE) }

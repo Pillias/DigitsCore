@@ -738,6 +738,9 @@ fun DashboardScreen(
         onOpenAppSettings = { onNavigateToAppSettings() }
     )
 
+    // 화면 신호등·다른 사용자 평균을 하루 하나까지 권합니다(설정 안쪽이라 찾기 어려움).
+    FeatureInviteNotice(enabled = whatsNew == null && !showHistoryFromWhatsNew && !showMorningDialog)
+
     if (showMorningDialog && dailyGoal != null && yesterdaySummary != null) {
         MorningBriefingDialog(
             yesterdaySummary = requireNotNull(yesterdaySummary),
