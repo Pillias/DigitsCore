@@ -295,6 +295,18 @@ fun DashboardScreen(
         }
     }
 
+    // 다른 사용자 평균(참여 중이고 평균표가 있을 때만): 같은 요일 유형·같은 시간대 평균과 비교
+    val benchmarkTable = com.digitscore.app.ui.components.rememberBenchmarkTable()
+    val benchmarkDiff = remember(benchmarkTable, currentScore, rollingScoreDetail?.exactScore) {
+        val now = java.time.ZonedDateTime.now()
+        com.digitscore.app.data.benchmark.BenchmarkComparison.scoreDifference(
+            benchmarkTable,
+            com.digitscore.app.data.benchmark.DayType.of(now.toLocalDate()),
+            now.hour,
+            rollingScoreDetail?.exactScore ?: currentScore.toDouble()
+        )
+    }
+
     // 최근 24시간 지수 변화의 원인별 분해 (엔진이 남긴 시간별 감점·회복을 더함, 비례 배분 없음)
     val indexBreakdown by produceState(
         initialValue = com.digitscore.app.data.CoreIndexBreakdown.EMPTY,
@@ -439,6 +451,7 @@ fun DashboardScreen(
                         samples = rollingSamples,
                         guidance = guidance,
                         usualDiff = usualDiff,
+                        benchmarkDiff = benchmarkDiff,
                         restGainPoints = restGainPoints,
                         onScoreDetailClick = { showScoreDetailModal = true },
                         onTrendDetailClick = onNavigateToStatistics
@@ -1853,6 +1866,7 @@ private fun CoreIndexHeroCard(
     samples: List<CoreIndexSampleEntity>,
     guidance: CoreIndexGuidance?,
     usualDiff: Int? = null,
+    benchmarkDiff: Int? = null,
     restGainPoints: Int? = null,
     onScoreDetailClick: () -> Unit,
     onTrendDetailClick: () -> Unit
@@ -1944,6 +1958,25 @@ private fun CoreIndexHeroCard(
                             color = when {
                                 positive -> ScoreGreenText
                                 negative -> ScoreRedText
+                                else -> MaterialTheme.colorScheme.outline
+                            },
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                    // 다른 사용자 평균과 비교 한 줄 (참여 중일 때만, 쉼 안내가 떠 있는 동안은 숨김)
+                    if (restGainPoints == null && benchmarkDiff != null) {
+                        Text(
+                            text = when {
+                                benchmarkDiff > 0 -> if (isEn) "+${benchmarkDiff}P vs others" else "사용자 평균 +${benchmarkDiff}P"
+                                benchmarkDiff < 0 -> if (isEn) "${benchmarkDiff}P vs others" else "사용자 평균 ${benchmarkDiff}P"
+                                else -> if (isEn) "Same as others" else "사용자 평균과 같음"
+                            },
+                            fontSize = DigitsTextSize.tiny,
+                            fontWeight = FontWeight.Medium,
+                            color = when {
+                                benchmarkDiff > 0 -> ScoreGreenText
+                                benchmarkDiff < 0 -> ScoreRedText
                                 else -> MaterialTheme.colorScheme.outline
                             },
                             maxLines = 1,
@@ -3322,6 +3355,14 @@ fun UnlockDetailDialog(
                     fontSize = DigitsTextSize.headlineLarge,
                     color = ScoreYellowText
                 )
+                // 참여 중일 때만: 다른 사용자 하루 평균 한 줄
+                com.digitscore.app.ui.components.rememberBenchmarkTable()?.let { table ->
+                    com.digitscore.app.ui.components.BenchmarkAverageLine(
+                        mine = unlockCount.toDouble(),
+                        stat = com.digitscore.app.ui.components.benchmarkTodayCell(table)?.unlocks,
+                        format = { com.digitscore.app.i18n.formatCountSmallUnit(kotlin.math.round(it).toInt()).text }
+                    )
+                }
             }
         },
         text = {
@@ -3733,6 +3774,13 @@ fun DistractingDetailDialog(
                     fontSize = DigitsTextSize.titleLarge,
                     color = ScoreRedText
                 )
+                com.digitscore.app.ui.components.rememberBenchmarkTable()?.let { table ->
+                    com.digitscore.app.ui.components.BenchmarkAverageLine(
+                        mine = distractingMillis / 60_000.0,
+                        stat = com.digitscore.app.ui.components.benchmarkTodayCell(table)?.managedMinutes,
+                        format = { formatInsightDuration((it * 60_000).toLong()) }
+                    )
+                }
             }
         },
         text = {

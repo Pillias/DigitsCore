@@ -2,7 +2,7 @@
 
 기준 빌드: v1.0.0 (2026-11-25 준비, v0.9.47과 기능 같음). Play Console → 사용자 늘리기 → 스토어 등록정보에 언어별로 붙여 넣습니다.
 제한: 앱 이름 30자, 짧은 설명 80자, 자세한 설명 4,000자. 짧은 설명에 엔 대시(–)를 쓰면 Play가 가이드라인 경고를 냅니다.
-기능이나 권한이 바뀌면 이 파일을 같은 변경에서 고칩니다.
+기능이나 권한이 바뀌면 이 파일을 같은 변경에서 고칩니다. 문구의 기준은 [제품 원칙](../PRODUCT_PRINCIPLES.md)입니다(점수 하나로 어제·최근의 나와 비교해 나아지고 싶게, 막지 않음).
 앱 이름을 바꾸면 다시 심사를 받고, 진행 중인 검토가 있으면 처음부터 다시 시작합니다. 검토가 없을 때 바꿉니다.
 
 ## 휴대전화 스크린샷 (언어별 4장)
@@ -35,7 +35,7 @@ DigitsCore: 스크린타임·핸드폰 사용시간
 
 ### 자세한 설명
 
-스마트폰 사용에 대한 자세한 내용을 보여주는 앱은 많습니다. 그런데 너무 자세한 내용은 오히려 지금 내 상태를 아는 데 방해가 된다고 생각했습니다. 그래서 지금 사용과 휴식의 균형을 1~99점 코어 지수 하나로 보여 줍니다. 앱을 강제로 잠그지 않습니다. 지금 내 상태를 보고 스스로 조절하도록 돕습니다.
+스마트폰 사용에 대한 자세한 내용을 보여주는 앱은 많습니다. 그런데 너무 자세한 내용은 오히려 지금 내 상태를 아는 데 방해가 된다고 생각했습니다. 그래서 지금 사용과 휴식의 균형을 1~99점 코어 지수 하나로 보여 줍니다. 앱을 강제로 잠그지 않습니다. 대신 점수로 지금의 나를 어제·지난주의 나와 비교하게 해서, 조금 더 나아지고 싶은 마음이 들게 합니다.
 
 이름에는 두 가지 뜻이 있습니다. 디지털 디톡스(Digital detox)의 점수(Score)를 보여 준다는 뜻과, 이것이 숫자(Digits)의 핵심(Core)이라는 뜻입니다.
 
@@ -56,6 +56,10 @@ DigitsCore: 스크린타임·핸드폰 사용시간
 • 지수 방어선, 관리할 앱 시간, 잠금 해제 횟수 세 가지를 앱이 매일 알아서 정합니다.
 • 한도에 닿아도 앱을 막지 않습니다. 조금 더 쓸지, 오늘은 그만할지 직접 고릅니다.
 
+■ 어제의 나와 비교
+• 지금 지수가 평소보다 몇 점 높은지 낮은지 바로 보여 줍니다.
+• 매주 지난주와 비교한 리포트를 받고, 관리 앱을 가장 적게 쓴 날 같은 내 기록을 갱신해 갑니다.
+
 ■ 연속 기록과 도룡뇽
 • 목표를 지킨 날이 이어지면 도룡뇽이 자랍니다.
 • 보호권이 있으면 놓친 하루에도 기록이 이어집니다.
@@ -72,7 +76,8 @@ DigitsCore: 스크린타임·핸드폰 사용시간
 • 밝은·어두운 테마, 한국어·영어를 지원합니다.
 
 ■ 개인정보 보호
-• 인터넷 권한이 없고 계정도 만들지 않습니다. 사용 기록은 기기 밖으로 나가지 않고 암호화해 저장합니다.
+• 계정을 만들지 않습니다. 사용 기록은 기기 밖으로 나가지 않고 암호화해 저장합니다.
+• '다른 사용자 평균'은 기본 꺼짐입니다. 켠 사람만 하루 1회 전날 요약을 보내고, 앱 이름과 앱별 시간은 보내지 않습니다.
 • 비밀번호를 건 백업 파일로 새 폰에 옮길 수 있습니다.
 
 ■ 필요한 권한
@@ -102,7 +107,7 @@ One Core Index for phone usage and rest. A digital detox with no forced locks.
 
 ### Full description
 
-Many apps show detailed phone-usage numbers. But too much detail can get in the way of knowing where you stand right now. So DigitsCore shows the balance of your use and rest as one number: the Core Index (1–99). Nothing is force-locked. It shows where you are so you can adjust on your own.
+Many apps show detailed phone-usage numbers. But too much detail can get in the way of knowing where you stand right now. So DigitsCore shows the balance of your use and rest as one number: the Core Index (1–99). Nothing is force-locked. Instead, the score lets you compare yourself with yesterday and last week, so you want to do a little better.
 
 The name carries two meanings: the Score of a digital detox, and the Core of your Digits.
 
@@ -123,6 +128,10 @@ The name carries two meanings: the Score of a digital detox, and the Core of you
 • Three goals are set for you each day: an index floor, managed app time and unlocks.
 • Reaching a limit never blocks an app. You decide whether to keep going or stop for today.
 
+■ Compare with your past self
+• See right away how many points you are above or below your usual.
+• Get a weekly report compared with the week before, and beat your own records like your lowest managed-app day.
+
 ■ Streaks and the salamander
 • Your salamander grows as goal days add up.
 • A shield keeps your streak alive on a missed day.
@@ -139,7 +148,8 @@ The name carries two meanings: the Score of a digital detox, and the Core of you
 • Light and dark themes, English and Korean.
 
 ■ Privacy
-• No internet permission and no account. Your usage history never leaves the device and is stored encrypted.
+• No account. Your usage history never leaves the device and is stored encrypted.
+• "Compare with other users" is off by default. Only if you turn it on, a summary of the previous day is sent once a day, without app names or per-app time.
 • Move to a new phone with a password-protected backup file.
 
 ■ Permissions

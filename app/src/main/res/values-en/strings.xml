@@ -128,9 +128,9 @@
     <string name="action_open_settings">Setup</string>
     <string name="action_grant_required">Grant Required Permission</string>
     <string name="usage_access_guide">Turn on DigitsCore in the list. (If grayed out: App info ⋮ > Allow restricted settings)</string>
-    <string name="privacy_secure_badge">History encrypted on device · No server transfer</string>
+    <string name="privacy_secure_badge">History encrypted on device · Usage history never uploaded</string>
     <string name="privacy_local_title">Usage data stays on your device</string>
-    <string name="privacy_local_body">App names, usage time, app-open counts, and observed unlock events are used to calculate your score. Nothing is sent to the developer or a server, and you can turn off access and tracking at any time.</string>
+    <string name="privacy_local_body">App names, usage time, app-open counts, and observed unlock events are used to calculate your score. Nothing is sent to the developer or a server except the daily summary of the optional \'Compare with other users\' feature you turn on yourself. You can turn off access and tracking at any time.</string>
     <string name="privacy_more">Details</string>
     <string name="usage_access_title">Usage Access</string>
     <string name="usage_access_body">Measures screen time and active apps.</string>
@@ -148,7 +148,9 @@
     <string name="privacy_purpose_title">Purpose</string>
     <string name="privacy_purpose_body">This data is used only to calculate digital-use patterns and display scores and statistics in the app and notifications.</string>
     <string name="privacy_storage_title">Storage and transfer</string>
-    <string name="privacy_storage_body">Usage history and results are stored in an on-device SQLCipher-encrypted database protected by Android Keystore. Some settings such as goals, time rules and display options are kept in app-private storage that other apps cannot read. Detailed sessions and five-minute scores last 30 days; hourly and daily usage, opens, scores and loss summaries last 365 days; minimal unlock and notification events last 48 hours. They are excluded from OS backup and device transfer. Nothing is sent to a server. Manual backups use password-based AES-256-GCM encryption.</string>
+    <string name="privacy_storage_body">Usage history and results are stored in an on-device SQLCipher-encrypted database protected by Android Keystore. Some settings such as goals, time rules and display options are kept in app-private storage that other apps cannot read. Detailed sessions and five-minute scores last 30 days; hourly and daily usage, opens, scores and loss summaries last 365 days; minimal unlock and notification events last 48 hours. They are excluded from OS backup and device transfer. Usage history is not sent to a server (the only exception is the daily summary of \'Compare with other users\' below, if you join). Manual backups use password-based AES-256-GCM encryption.</string>
+    <string name="privacy_benchmark_title">Compare with other users (optional, off by default)</string>
+    <string name="privacy_benchmark_body">Only if you turn it on in Settings > Data, once a day the app sends yesterday\'s summary (final, average, lowest and highest Core Index and hourly values; managed-app and screen time rounded to 10 minutes; unlock count and its index effect; longest rest; goals met; streak range; measurement coverage; maker group, Android version and app version) and, if you chose them, your age range, gender and daily life type, with a random participant ID that changes every 30 days. App names, per-app time, location, accounts and device model are never sent. The server (Cloudflare, Asia-Pacific) does not store IP addresses, deletes summaries automatically after 365 days, and only sends back averages for groups of 5 or more. Turning it off immediately requests deletion of what was sent. Under-14s cannot join.</string>
     <string name="privacy_choice_title">Your choices</string>
     <string name="privacy_choice_body">Detailed sessions and five-minute Core Index samples are retained for 30 days, minimal unlock and notification events for 25 hours, and daily usage and open-count aggregates for 365 days. An encrypted export includes details available at export time. You can hide lock-screen details, stop tracking, delete all history immediately, or revoke access in Android settings.</string>
     <string name="privacy_contact_title">Contact</string>
