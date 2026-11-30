@@ -1,5 +1,5 @@
 /**
- * Weekly aggregation into `benchmark_v1.json` (format in docs/BENCHMARK.md).
+ * Aggregation (twice a day) into `benchmark_v1.json` (format in docs/BENCHMARK.md).
  *
  * The heavy lifting is done in SQL (COUNT DISTINCT / SUM / SUM of squares per cell)
  * so the Worker never loads raw rows into memory. Cells and hourly slots with fewer

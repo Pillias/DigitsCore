@@ -196,10 +196,10 @@ fun FeatureInviteNotice(enabled: Boolean) {
                 text = {
                     Text(
                         if (english) "See how your index compares with the average of other users. " +
-                            "Only yesterday's summary is sent once a day, with no app names or account. " +
+                            "Recent days are sent right away so you can compare soon, with no app names or account. " +
                             "You can turn it off anytime in Settings > Data."
                         else "내 지수가 다른 사용자 평균과 비교해 어디쯤인지 보여 줍니다. " +
-                            "하루 한 번 전날 요약만 보내고, 앱 이름이나 계정은 보내지 않습니다. " +
+                            "최근 며칠 요약을 바로 보내 곧 비교할 수 있고, 앱 이름이나 계정은 보내지 않습니다. " +
                             "설정 > 데이터에서 언제든 끌 수 있습니다."
                     )
                 },

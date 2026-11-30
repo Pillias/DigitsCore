@@ -63,7 +63,7 @@
 
 ### v1.1부터 (다른 사용자 평균, 기본 꺼짐)
 
-v1.1은 `INTERNET`·`ACCESS_NETWORK_STATE` 권한을 추가하고, 사용자가 켠 경우에만 하루 1회 전날 요약을 Cloudflare Workers 서버로 보냅니다(형식: `docs/BENCHMARK.md`). 사용자가 켜야 보내지므로 선택(optional) 수집이지만, 앱이 자동으로 보내므로 Play 정의상 '수집'으로 신고합니다. v1.1을 올리기 전에 아래로 바꿉니다.
+v1.1은 `INTERNET`·`ACCESS_NETWORK_STATE` 권한을 추가하고, 사용자가 켠 경우에만 끝난 하루의 요약(참여 직후 최근 5일, 이후 하루 1개)을 Cloudflare Workers 서버로 보냅니다(형식: `docs/BENCHMARK.md`). 사용자가 켜야 보내지므로 선택(optional) 수집이지만, 앱이 자동으로 보내므로 Play 정의상 '수집'으로 신고합니다. v1.1을 올리기 전에 아래로 바꿉니다.
 
 | Data Safety 항목 | 답 | 근거 |
 | :--- | :--- | :--- |

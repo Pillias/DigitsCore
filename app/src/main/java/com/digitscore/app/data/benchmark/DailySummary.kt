@@ -12,7 +12,7 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 
 /**
- * 하루 1회 보내는 전날 요약. 형식은 docs/BENCHMARK.md와 같습니다.
+ * 끝난 하루의 요약(참여 직후 최근 며칠, 이후 하루 한 개). 형식은 docs/BENCHMARK.md와 같습니다.
  * 앱 이름·패키지·앱별 시간·시각 단위 기록은 이 객체에 들어올 자리가 없습니다.
  */
 data class DailySummary(

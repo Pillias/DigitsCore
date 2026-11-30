@@ -1,6 +1,6 @@
 import { validateDaily, type DailyRow } from "../src/validate";
 
-/** Monday 2026-12-07 00:00 UTC: the weekly cron run used in tests. */
+/** Monday 2026-12-07 00:00 UTC: a publish cron run used in tests. */
 export const NOW = Date.UTC(2026, 11, 7, 0, 0, 0);
 
 export function pid(i: number): string {

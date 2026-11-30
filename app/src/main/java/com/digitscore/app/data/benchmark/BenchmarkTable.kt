@@ -3,7 +3,7 @@ package com.digitscore.app.data.benchmark
 import org.json.JSONObject
 
 /**
- * 서버가 주 1회 만드는 `benchmark_v1.json`. 형식은 docs/BENCHMARK.md와 같습니다.
+ * 서버가 하루 두 번 만드는 `benchmark_v1.json`. 형식은 docs/BENCHMARK.md와 같습니다.
  *
  * 서버가 5명 미만 칸을 빼고 보내지만, 앱도 [MIN_PARTICIPANTS] 미만 칸과 다른 점수 모델 표는 버립니다.
  */

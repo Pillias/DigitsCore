@@ -6,8 +6,8 @@
 | :--- | :--- |
 | `POST /v1/daily` | 하루 요약(schema 1)을 검사해 `pid`+`date` 기준으로 저장하거나 덮어씁니다 |
 | `POST /v1/delete` | `{"pids": [...]}`의 모든 기록을 지웁니다. 없는 ID도 성공(200)입니다 |
-| `GET /v1/benchmark_v1.json` | 주간 평균표. `ETag`과 `If-None-Match`(304)를 지원합니다. 첫 주간 집계 전에는 404 |
-| Cron `0 0 * * MON` | 월요일 00:00 UTC(09:00 KST)에 최근 28일 평균표를 만듭니다 |
+| `GET /v1/benchmark_v1.json` | 평균표(하루 두 번 갱신). `ETag`과 `If-None-Match`(304)를 지원합니다. 첫 집계 전에는 404 |
+| Cron `0 0,12 * * *` | 매일 00:00·12:00 UTC(09:00·21:00 KST)에 최근 28일 평균표를 만듭니다 |
 | Cron `30 1 * * *` | 매일 01:30 UTC에 365일이 지난 하루 요약을 지웁니다 |
 
 ## 저장하는 것과 하지 않는 것
@@ -51,7 +51,7 @@ IP 없이 두 가지 Rate Limiting 바인딩을 씁니다. 카운터는 Cloudfla
 
 그 밖의 제한: 본문 4KB(`413`), `Content-Type: application/json`만(`415`), 삭제 ID 64개까지, 날짜는 서버 UTC 날짜 기준 6일 전~1일 뒤, `dayType`이 날짜의 요일과 맞아야 합니다. 오류 응답은 필드 이름만 알려 주고 받은 값은 되돌려 보내지 않습니다.
 
-## 주간 집계 규칙
+## 집계 규칙
 
 - 기간: 실행일(UTC) 전날까지 28일, 기기 날짜 기준.
 - 빼는 날: `quality.coveragePct < 80`, `quality.imported = true`, `usagePeriod = "<7"`, 점수 모델(`device.model`)이 6이 아닌 날.
@@ -112,7 +112,7 @@ npx wrangler d1 migrations apply digitscore-benchmark --remote
 npx wrangler deploy
 ```
 
-5. 확인. 첫 월요일 집계 전에는 404가 정상입니다.
+5. 확인. 첫 집계(00:00 또는 12:00 UTC) 전에는 404가 정상입니다.
 
 ```bash
 curl -i https://digitscore-benchmark.<계정 하위 도메인>.workers.dev/v1/benchmark_v1.json
@@ -122,6 +122,6 @@ curl -i https://digitscore-benchmark.<계정 하위 도메인>.workers.dev/v1/be
 
 7. 앱 빌드에 주소를 넣습니다. Gradle 속성 `digitscore.benchmarkBaseUrl` 또는 환경변수 `DIGITSCORE_BENCHMARK_BASE_URL`에 `https://…workers.dev`(또는 연결한 도메인)를 넣습니다. 끝의 `/`와 `/v1`은 붙이지 않습니다.
 
-평균표는 참여 ID 5개 이상인 칸이 생긴 뒤 첫 월요일부터 나옵니다. 그 전에는 칸이 빈 표(`"cells": []`)가 나가고 앱은 비교를 보여 주지 않습니다.
+평균표는 참여 ID 5개 이상인 칸이 생긴 뒤 다음 집계(12시간 안)부터 나옵니다. 그 전에는 칸이 빈 표(`"cells": []`)가 나가고 앱은 비교를 보여 주지 않습니다.
 
 나중에 표 구조를 바꿀 때는 `migrations/0002_….sql`을 더하고 3번 명령을 다시 실행합니다.

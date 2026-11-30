@@ -12,11 +12,11 @@
 			"migrations_dir": "migrations"
 		}
 	],
-	// Times are UTC. Weekly: Monday 00:00 UTC (09:00 KST). Daily retention: 01:30 UTC.
+	// Times are UTC. Averages table: 00:00 and 12:00 UTC (09:00 / 21:00 KST). Retention: 01:30 UTC.
 	// Keep these strings in sync with src/index.ts.
 	"triggers": {
 		"crons": [
-			"0 0 * * MON",
+			"0 0,12 * * *",
 			"30 1 * * *"
 		]
 	},

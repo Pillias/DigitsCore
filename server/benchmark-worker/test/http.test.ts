@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
-import { DAILY_CRON, etagMatches, handleRequest, handleScheduled, MAX_DAILY_BYTES, upsertDaily, WEEKLY_CRON, type Env, type Limiter } from "../src/index";
+import { DAILY_CRON, etagMatches, handleRequest, handleScheduled, MAX_DAILY_BYTES, upsertDaily, PUBLISH_CRON, type Env, type Limiter } from "../src/index";
 import { NOW, pid, row, summary } from "./fixtures";
 
 const BASE = "https://benchmark.test";
@@ -90,13 +90,13 @@ describe("POST /v1/delete", () => {
 describe("GET /v1/benchmark_v1.json", () => {
   const get = (headers: Record<string, string> = {}) => call(new Request(BASE + "/v1/benchmark_v1.json", { headers }));
 
-  it("is 404 until the first weekly run", async () => {
+  it("is 404 until the first publish run", async () => {
     expect((await get()).status).toBe(404);
   });
 
-  it("serves the weekly table with ETag and 304", async () => {
+  it("serves the published table with ETag and 304", async () => {
     for (let p = 1; p <= 5; p++) await upsertDaily(env.DB, row({ pid: pid(p), date: "2026-12-04" }));
-    await handleScheduled(WEEKLY_CRON, env, NOW);
+    await handleScheduled(PUBLISH_CRON, env, NOW);
     const res = await get();
     expect(res.status).toBe(200);
     const etag = res.headers.get("ETag")!;
@@ -121,12 +121,12 @@ describe("GET /v1/benchmark_v1.json", () => {
 });
 
 describe("scheduled", () => {
-  it("daily cron prunes, weekly cron publishes", async () => {
+  it("daily cron prunes, publish cron publishes", async () => {
     await upsertDaily(env.DB, row({ date: "2025-01-01" }));
     await handleScheduled(DAILY_CRON, env, NOW);
     expect(await count()).toBe(0);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM snapshot").first("n")).toBe(0);
-    await handleScheduled(WEEKLY_CRON, env, NOW);
+    await handleScheduled(PUBLISH_CRON, env, NOW);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM snapshot").first("n")).toBe(1);
   });
 });

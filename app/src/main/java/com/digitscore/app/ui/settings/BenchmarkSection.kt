@@ -76,8 +76,8 @@ fun BenchmarkParticipationCard() {
                         fontSize = DigitsTextSize.bodyLarge
                     )
                     Text(
-                        if (isEn) "Off by default. When on, yesterday's summary is sent once a day. No app names."
-                        else "기본 꺼짐. 켜면 하루 1회 전날 요약만 보냅니다. 앱 이름은 보내지 않습니다.",
+                        if (isEn) "Off by default. When on, the last few days are sent first, then each finished day. No app names."
+                        else "기본 꺼짐. 켜면 최근 며칠 요약을 먼저 보내고, 이후 하루가 끝날 때마다 보냅니다. 앱 이름은 보내지 않습니다.",
                         fontSize = DigitsTextSize.label,
                         lineHeight = 17.sp,
                         color = MaterialTheme.colorScheme.outline,
@@ -96,6 +96,21 @@ fun BenchmarkParticipationCard() {
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clickable { showPreview = true }.padding(vertical = 4.dp)
             )
+            if (enabled) {
+                val table = com.digitscore.app.ui.components.rememberBenchmarkTable()
+                val ready = table?.let { com.digitscore.app.ui.components.benchmarkTodayCell(it) } != null
+                Text(
+                    when {
+                        ready && isEn -> "Comparison is on. It appears on the home and statistics screens."
+                        ready -> "비교가 켜져 있습니다. 홈과 통계 화면에 다른 사용자 평균이 함께 보입니다."
+                        isEn -> "Waiting for enough people. The comparison appears once 5 or more people have joined (checked twice a day)."
+                        else -> "참여자를 모으는 중입니다. 5명 이상 모이면 비교가 나타납니다(하루 두 번 확인)."
+                    },
+                    fontSize = DigitsTextSize.label,
+                    lineHeight = 17.sp,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
         }
     }
 
@@ -154,9 +169,9 @@ internal fun BenchmarkJoinDialog(isEn: Boolean, onDismiss: () -> Unit, onJoin: (
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    if (isEn) "Once a day, yesterday's index, managed-app time, unlocks and longest rest are sent without your name or account. " +
+                    if (isEn) "Right after joining, the last 5 days are sent; after that, each finished day. Index, managed-app time, unlocks and longest rest are sent without your name or account. " +
                         "Groups with fewer than 5 people are not shown, and there are no rankings."
-                    else "하루 1회 전날의 지수·관리 앱 시간·잠금 해제·가장 긴 쉼을 이름·계정 없이 보냅니다. " +
+                    else "참여하면 최근 5일 요약을 바로 보내고, 이후 하루가 끝날 때마다 그날 요약을 보냅니다. 지수·관리 앱 시간·잠금 해제·가장 긴 쉼을 이름·계정 없이 보냅니다. " +
                         "5명 미만인 칸은 보이지 않고, 순위는 만들지 않습니다.",
                     fontSize = DigitsTextSize.body
                 )
