@@ -148,8 +148,8 @@ fun CoreIndexGaugeLarge(
             )
             Text(
                 text = grade,
-                fontSize = fixedSp((unit * 13f).coerceAtLeast(12f)),
-                lineHeight = fixedSp((unit * 15f).coerceAtLeast(14f)),
+                fontSize = fixedSp((unit * 15f).coerceAtLeast(12f)),
+                lineHeight = fixedSp((unit * 18f).coerceAtLeast(14f)),
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1

@@ -10,9 +10,9 @@
 `java scripts/store/CaptionScreenshots.java`가 `store_assets/screenshots/raw/{ko,en}/01~04.png` 원본에 문구를 얹어 `store_assets/screenshots/{ko,en}/`에 만듭니다. 문구는 스크립트 안에 있습니다.
 원본은 실제 기기의 release 빌드로 며칠 쓴 뒤 찍습니다(앱 이름이 "DigitsCore Dev"로 보이거나 기록이 0min이면 안 됨). 다른 사람의 앱 이름·알림이 보이지 않게 하고, 원본 폴더는 git에 넣지 않습니다.
 
-v1.1 스크린샷(2026-12-01)은 에뮬레이터에서 찍었습니다.
+v1.1 스크린샷(2026-12-01, 홈 1·2번은 2026-12-02 다시)은 에뮬레이터에서 찍었습니다.
 1. `StoreDemoSeed`(androidTest, `seedStoreDemo=true`일 때만 에뮬레이터에서 돎)로 14일 치 시험 기록을 넣습니다. `connectedDebugAndroidTest`는 끝나고 앱을 지우므로 `am instrument`로 실행합니다.
-2. 실제로 YouTube·Chrome을 쓰고 잠금 해제를 몇 번 합니다.
+2. 실제로 YouTube·Chrome을 쓰고 잠금 해제를 몇 번 합니다. 에뮬레이터는 잠금 화면이 꺼져 있으면 잠금 해제가 기록되지 않으니 `adb shell locksettings set-disabled false`로 켜고 찍은 뒤 되돌립니다.
 3. `app/src/debug/res/values*/strings.xml`의 이름을 잠시 "DigitsCore"로 바꾼 빌드로 찍고 되돌립니다.
 4. 상태 표시줄은 SystemUI 데모 모드(9:30, 배터리 가득)를 씁니다.
 5. 다른 사용자 평균은 네트워크를 끈 채 참여해 추정 평균을 보여 주고, 찍은 뒤 참여를 끕니다(서버로 보낸 것 없음).

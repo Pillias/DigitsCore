@@ -66,11 +66,11 @@ fun TopAppsGradeCheckCard(onOpenAppSettings: () -> Unit) {
         shape = DigitsShape.lg,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text = if (english) "Check grades of your top 3 apps" else "가장 많이 쓴 앱 3개의 등급을 확인해 주세요",
                 fontWeight = FontWeight.Bold,
-                fontSize = DigitsTextSize.body
+                fontSize = DigitsTextSize.emphasis
             )
             Text(
                 text = if (com.digitscore.app.model.AppCategoryPolicy.userGradesLocked) {
@@ -78,15 +78,15 @@ fun TopAppsGradeCheckCard(onOpenAppSettings: () -> Unit) {
                     else "등급은 모두에게 같은 기준입니다. 맞지 않으면 변경을 요청할 수 있습니다."
                 } else if (english) "Correct grades make the Core Index fit your day from the start."
                 else "등급이 맞아야 첫날부터 코어 지수가 내 생활에 맞게 움직입니다.",
-                fontSize = DigitsTextSize.caption,
+                fontSize = DigitsTextSize.label,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             top.forEach { (name, avgMin, level) ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(name, modifier = Modifier.weight(1f), fontSize = DigitsTextSize.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(name, modifier = Modifier.weight(1f), fontSize = DigitsTextSize.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         text = (if (english) "${avgMin}min/day · " else "하루 ${avgMin}min · ") + gradeName(level, english),
-                        fontSize = DigitsTextSize.caption,
+                        fontSize = DigitsTextSize.label,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1
                     )

@@ -70,13 +70,13 @@ fun HabitReviewCard(
             shape = DigitsShape.lg,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
         ) {
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = if (gradesLocked) {
                         if (english) "Should ${app.appName} be Managed?" else "${app.appName}은 관리 앱에 가깝나요?"
                     } else if (english) "Manage ${app.appName}?" else "${app.appName}을 관리 앱으로 바꿀까요?",
                     fontWeight = FontWeight.Bold,
-                    fontSize = DigitsTextSize.body
+                    fontSize = DigitsTextSize.emphasis
                 )
                 Text(
                     text = if (gradesLocked) {
@@ -84,7 +84,7 @@ fun HabitReviewCard(
                         else "최근 7일 중 3일 이상 90min 넘게 사용했습니다. 관리 등급이 맞다면 변경을 요청해 주세요."
                     } else if (english) "Used 90+ min on 3+ days. Applies to future scoring."
                         else "최근 7일 중 3일 이상 90min 넘게 사용했습니다. 변경 후 사용부터 반영합니다.",
-                    fontSize = DigitsTextSize.caption,
+                    fontSize = DigitsTextSize.label,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 15.sp
                 )

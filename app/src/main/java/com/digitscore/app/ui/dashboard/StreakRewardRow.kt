@@ -31,25 +31,32 @@ import com.digitscore.app.ui.theme.tile
  * 도룡뇽 그림은 단계마다 모양이 바뀝니다(SalamanderStageIcon).
  */
 @Composable
-fun StreakRewardRow(reward: GoalRewardState, best: PersonalBest, isEn: Boolean) {
+fun StreakRewardRow(
+    reward: GoalRewardState,
+    best: PersonalBest,
+    isEn: Boolean,
+    containerColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.tile,
+    shape: androidx.compose.ui.graphics.Shape = DigitsShape.sm,
+    contentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+) {
     val stage = reward.salamanderStage.coerceIn(1, StreakRewards.MAX_STAGE)
     val toNext = StreakRewards.daysToNextStage(reward.currentStreak, stage)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.tile, DigitsShape.sm)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .background(containerColor, shape)
+            .padding(contentPadding),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(30.dp), contentAlignment = Alignment.Center) {
-                com.digitscore.app.ui.components.SalamanderStageIcon(stage = stage, size = 30.dp)
+            Box(modifier = Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                com.digitscore.app.ui.components.SalamanderStageIcon(stage = stage, size = 36.dp)
             }
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = if (isEn) "Salamander stage $stage" else "도룡뇽 ${stage}단계",
-                    fontSize = DigitsTextSize.caption,
+                    fontSize = DigitsTextSize.bodyLarge,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
                 )
@@ -59,7 +66,7 @@ fun StreakRewardRow(reward: GoalRewardState, best: PersonalBest, isEn: Boolean) 
                         isEn -> "$toNext more streak days to grow"
                         else -> "연속 ${toNext}일 더 지키면 자라요"
                     },
-                    fontSize = DigitsTextSize.tiny,
+                    fontSize = DigitsTextSize.label,
                     color = MaterialTheme.colorScheme.outline,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -80,7 +87,7 @@ fun StreakRewardRow(reward: GoalRewardState, best: PersonalBest, isEn: Boolean) 
             Spacer(Modifier.width(8.dp))
             Text(
                 text = if (isEn) "Shield ${reward.streakShields}/${StreakRewards.MAX_SHIELDS}" else "보호권 ${reward.streakShields}/${StreakRewards.MAX_SHIELDS}",
-                fontSize = DigitsTextSize.caption,
+                fontSize = DigitsTextSize.label,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
@@ -95,7 +102,7 @@ fun StreakRewardRow(reward: GoalRewardState, best: PersonalBest, isEn: Boolean) 
         if (parts.isNotEmpty()) {
             Text(
                 text = (if (isEn) "My records · " else "내 기록 · ") + parts.joinToString(" · "),
-                fontSize = DigitsTextSize.tiny,
+                fontSize = DigitsTextSize.caption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

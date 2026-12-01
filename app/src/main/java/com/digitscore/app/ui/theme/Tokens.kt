@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.sp
  * 화면 코드에 sp 숫자를 직접 쓰지 않습니다(scripts/design_check.sh가 셉니다).
  */
 object DigitsTextSize {
-    /** 작은 차트 안 숫자 (대시보드 24시간 차트) */
-    val chart = 8.5.sp
+    /** 작은 차트 안 숫자 (대시보드 24시간 차트). 휴대폰에서 읽히는 최소 크기 */
+    val chart = 10.sp
     /** 차트 축·날짜 */
     val micro = 9.sp
     /** 작은 배지·보조 단위 */
