@@ -26,22 +26,24 @@ import kotlin.math.min
  * 앱 아이콘과 같은 '빨간 링을 먹어 가는 도룡뇽' 지수 게이지.
  * 몸(초록)은 지수만큼 링을 덮고, 머리는 앱 아이콘 4종의 머리 그림을 그대로 잘라 쓴 것(drawable-nodpi/gauge_head_*)을
  * 링을 따라 돌려 몸 끝에 붙입니다. 좌표 단위는 아이콘 전경 이미지(432px)의 픽셀입니다.
- * 머리 그림을 다시 만들 때: scripts/art/gauge_heads.py
+ * 머리 그림은 큰 게이지에서도 선명하도록 4배(1728px 기준)로 만들어 [HEAD_SCALE]로 줄여 그립니다.
+ * 다시 만들 때: scripts/art/gauge_icon_hires.py(아이콘 4배 벡터화) → scripts/art/gauge_heads_hires.py(머리 자르기)
  */
 private val C = Offset(216f, 218f)   // 링 중심
 private const val RING_R = 85.5f          // 링 반지름
 private const val W = 29f            // 링 두께
 private const val BACK = 34f         // 머리 그림이 덮는 목 뒤 각도
+private const val HEAD_SCALE = 4f    // 머리 그림 해상도 배수
 
 class GaugeHeads(val images: Map<ScoreTier, ImageBitmap>)
 
 private data class HeadSpec(val left: Float, val top: Float, val ringCx: Float, val ringCy: Float, val mouth: Float)
 
 private val SPECS = mapOf(
-    ScoreTier.STABLE to HeadSpec(104f, 190f, 217.1f, 219.2f, 190f),
-    ScoreTier.FAIR to HeadSpec(123f, 248f, 217.1f, 217.9f, 150f),
-    ScoreTier.CAUTION to HeadSpec(215f, 252f, 215.9f, 217.2f, 76f),
-    ScoreTier.REST to HeadSpec(262f, 194f, 215.0f, 218.4f, 24f)
+    ScoreTier.STABLE to HeadSpec(105f, 197.25f, 217.1f, 219.2f, 190f),
+    ScoreTier.FAIR to HeadSpec(123.5f, 247.75f, 217.1f, 217.9f, 150f),
+    ScoreTier.CAUTION to HeadSpec(215.5f, 252.25f, 215.9f, 217.2f, 76f),
+    ScoreTier.REST to HeadSpec(262f, 193.75f, 215.0f, 218.4f, 24f)
 )
 
 @Composable
@@ -85,12 +87,17 @@ fun DrawScope.drawSalamanderGauge(score: Float, tier: ScoreTier, heads: GaugeHea
         // 머리: 아이콘의 머리 그림을 링 중심 기준으로 돌려 입이 지수 위치에 오게 함
         heads.images[tier]?.let { img ->
             rotate(mouth - spec.mouth, C) {
-                drawImage(
-                    image = img,
-                    dstOffset = IntOffset((spec.left - spec.ringCx + C.x).toInt(), (spec.top - spec.ringCy + C.y).toInt()),
-                    dstSize = IntSize(img.width, img.height),
-                    filterQuality = FilterQuality.High
-                )
+                withTransform({
+                    translate(spec.left - spec.ringCx + C.x, spec.top - spec.ringCy + C.y)
+                    scale(1f / HEAD_SCALE, 1f / HEAD_SCALE, Offset.Zero)
+                }) {
+                    drawImage(
+                        image = img,
+                        dstOffset = IntOffset.Zero,
+                        dstSize = IntSize(img.width, img.height),
+                        filterQuality = FilterQuality.High
+                    )
+                }
             }
         }
         // 가운데 막대 (단계 색)

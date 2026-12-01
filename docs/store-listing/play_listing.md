@@ -10,11 +10,18 @@
 `java scripts/store/CaptionScreenshots.java`가 `store_assets/screenshots/raw/{ko,en}/01~04.png` 원본에 문구를 얹어 `store_assets/screenshots/{ko,en}/`에 만듭니다. 문구는 스크립트 안에 있습니다.
 원본은 실제 기기의 release 빌드로 며칠 쓴 뒤 찍습니다(앱 이름이 "DigitsCore Dev"로 보이거나 기록이 0min이면 안 됨). 다른 사람의 앱 이름·알림이 보이지 않게 하고, 원본 폴더는 git에 넣지 않습니다.
 
+v1.1 스크린샷(2026-12-01)은 에뮬레이터에서 찍었습니다.
+1. `StoreDemoSeed`(androidTest, `seedStoreDemo=true`일 때만 에뮬레이터에서 돎)로 14일 치 시험 기록을 넣습니다. `connectedDebugAndroidTest`는 끝나고 앱을 지우므로 `am instrument`로 실행합니다.
+2. 실제로 YouTube·Chrome을 쓰고 잠금 해제를 몇 번 합니다.
+3. `app/src/debug/res/values*/strings.xml`의 이름을 잠시 "DigitsCore"로 바꾼 빌드로 찍고 되돌립니다.
+4. 상태 표시줄은 SystemUI 데모 모드(9:30, 배터리 가득)를 씁니다.
+5. 다른 사용자 평균은 네트워크를 끈 채 참여해 추정 평균을 보여 주고, 찍은 뒤 참여를 끕니다(서버로 보낸 것 없음).
+
 | 순서 | 화면 | ko 문구 | en 문구 |
 |---|---|---|---|
-| 1 | 대시보드 | 폰 사용을 점수 하나로 / 강제 잠금 없이, 사용과 휴식의 균형을 1~99점으로 | Your phone use in one score / No forced locks. Use and rest as one 1–99 index |
-| 2 | 통계 | 언제 많이 썼는지 한눈에 / 시간별·일별·요일별 지수와 사용 흐름 | See when you used it most / Hourly, daily and weekday views |
-| 3 | 오늘의 목표 | 목표는 세 가지만 / 지수 방어선 · 관리 앱 시간 · 잠금 해제 | Just three daily goals / Index floor · managed app time · unlocks |
+| 1 | 홈 첫 화면 (지수·그래프·목표 링) | 폰 사용을 점수 하나로 / 강제 잠금 없이, 사용과 휴식의 균형을 1~99점으로 | Your phone use in one score / No forced locks. Use and rest as one 1–99 index |
+| 2 | 위로 민 홈 (평균과 비교) | 다른 사용자 평균과 비교 / 원하는 사람만 참여, 순위 없이 내 위치만 | Compare with other users / Opt-in, no rankings, just where you stand |
+| 3 | 통계 | 언제 많이 썼는지 한눈에 / 시간별·일별·요일별 지수와 사용 흐름 | See when you used it most / Hourly, daily and weekday views |
 | 4 | 공유 카드 | 오늘의 지수를 나눠 보세요 / 도룡뇽과 함께 카드 한 장으로 공유 | Share today's index / One card with your salamander |
 
 ---
@@ -53,7 +60,7 @@ DigitsCore: 스크린타임·핸드폰 사용시간
 • 모두 같은 기준의 기본 등급으로 계산하고, 등급이 맞지 않으면 변경을 요청할 수 있습니다.
 
 ■ 오늘의 목표
-• 지수 방어선, 관리할 앱 시간, 잠금 해제 횟수 세 가지를 앱이 매일 알아서 정합니다.
+• 목표 지수, 관리할 앱 시간, 잠금 해제 횟수 세 가지를 앱이 매일 알아서 정합니다.
 • 한도에 닿아도 앱을 막지 않습니다. 조금 더 쓸지, 오늘은 그만할지 직접 고릅니다.
 
 ■ 어제의 나와 비교

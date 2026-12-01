@@ -6,6 +6,8 @@ import com.digitscore.app.ui.components.tapWithoutDrag
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -419,12 +421,29 @@ fun DashboardScreen(
                 }
             }
             // 손을 뗐을 때 중간에 걸쳐 있으면 처음 화면이나 펼친 화면 중 가까운 쪽으로 맞춥니다.
+            // 첫 화면 기준 위치(0 = 처음, collapsedOffsetPx = 펼침). 끌기 시작한 곳과 비교해 방향을 정합니다.
+            fun homePosition(): Int = when {
+                homeListState.firstVisibleItemIndex < pageIndex -> 0
+                homeListState.firstVisibleItemIndex == pageIndex -> homeListState.firstVisibleItemScrollOffset
+                else -> collapsedOffsetPx
+            }
+            var scrollStartPosition by remember { mutableStateOf(0) }
             LaunchedEffect(homeListState.isScrollInProgress) {
-                if (!homeListState.isScrollInProgress && homeListState.firstVisibleItemIndex == pageIndex) {
+                if (homeListState.isScrollInProgress) {
+                    scrollStartPosition = homePosition()
+                } else if (homeListState.firstVisibleItemIndex == pageIndex) {
                     val offset = homeListState.firstVisibleItemScrollOffset
                     if (offset in 1 until collapsedOffsetPx) {
-                        if (offset < collapsedOffsetPx * 0.2f) homeListState.animateScrollToItem(pageIndex, 0)
-                        else homeListState.animateScrollToItem(pageIndex + 1, 0)
+                        // 조금만 움직였으면 원래 상태로, 충분히 움직였으면 움직인 쪽 상태로
+                        val moved = offset - scrollStartPosition
+                        val threshold = collapsedOffsetPx * 0.15f
+                        val toCollapsed = when {
+                            moved > threshold -> true
+                            moved < -threshold -> false
+                            else -> scrollStartPosition >= collapsedOffsetPx / 2
+                        }
+                        if (toCollapsed) homeListState.animateScrollToItem(pageIndex + 1, 0)
+                        else homeListState.animateScrollToItem(pageIndex, 0)
                     }
                 }
             }
@@ -545,7 +564,16 @@ fun DashboardScreen(
                         samples = rollingSamples,
                         goalScore = dailyGoal?.scoreTarget ?: 70,
                         benchmarkTable = benchmarkTable,
-                        onClick = { homeScope.launch { homeListState.animateScrollToItem(pageIndex, 0) } }
+                        onClick = { homeScope.launch { homeListState.animateScrollToItem(pageIndex, 0) } },
+                        // 머리줄 위에서 끌어도 목록이 움직이게(아래로 끌면 처음 화면으로)
+                        modifier = Modifier.draggable(
+                            state = rememberDraggableState { delta -> homeListState.dispatchRawDelta(-delta) },
+                            orientation = androidx.compose.foundation.gestures.Orientation.Vertical,
+                            onDragStopped = {
+                                if (homePosition() < collapsedOffsetPx * 0.85f) homeListState.animateScrollToItem(pageIndex, 0)
+                                else homeListState.animateScrollToItem(pageIndex + 1, 0)
+                            }
+                        )
                     )
                 }
 
