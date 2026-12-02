@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.composed
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -212,9 +213,16 @@ fun InformationDetailDialog(
  * 목록이 움직이지 않는 끌기가 누름으로 잘못 잡히지 않게 합니다. 이벤트를 소비하지 않아 목록 스크롤은 그대로 됩니다.
  */
 fun androidx.compose.ui.Modifier.tapWithoutDrag(label: String? = null, onClick: () -> Unit): androidx.compose.ui.Modifier =
+    this.composed {
+        // 화면이 다시 그려질 때마다 새 onClick이 와도 누르고 있는 중의 손가락 추적이 끊기지 않게 최신 값만 바꿔 씁니다.
+        val currentOnClick = androidx.compose.runtime.rememberUpdatedState(onClick)
+        androidx.compose.ui.Modifier.tapWithoutDragImpl(label) { currentOnClick.value() }
+    }
+
+private fun androidx.compose.ui.Modifier.tapWithoutDragImpl(label: String?, onClick: () -> Unit): androidx.compose.ui.Modifier =
     this
         .semantics { this.onClick(label = label) { onClick(); true } }
-        .pointerInput(onClick) {
+        .pointerInput(Unit) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 var moved = false

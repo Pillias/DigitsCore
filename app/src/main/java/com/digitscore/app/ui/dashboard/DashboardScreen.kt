@@ -47,6 +47,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.PhoneAndroid
@@ -409,8 +415,19 @@ fun DashboardScreen(
             val pageHeight = maxHeight
             val homeListState = androidx.compose.foundation.lazy.rememberLazyListState()
             val pagePx = with(androidx.compose.ui.platform.LocalDensity.current) { pageHeight.toPx() }
-            val collapsedOffsetPx = pagePx.toInt()
+            val listSpacingPx = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.toPx() }
+            val listPaddingPx = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.toPx() }
+            // 첫 화면이 다 지나가고 작은 머리줄이 맨 위에 붙는 위치(첫 화면 높이 + 항목 간격)
+            val collapsedOffsetPx = (pagePx + listSpacingPx).toInt()
             val pageIndex = (if (activeTimeRule != null) 1 else 0) + (if (trackingProblem != TrackingProblem.NONE) 1 else 0)
+            val morphAnchors = remember { HomeMorphAnchors() }
+            // 등급이 오른 순간에만 게이지를 0부터 다시 채웁니다.
+            val celebrate = remember(grade) {
+                val tierPrefs = context.getSharedPreferences("dashboard_notices", android.content.Context.MODE_PRIVATE)
+                val last = tierPrefs.getInt("last_seen_tier", -1)
+                tierPrefs.edit().putInt("last_seen_tier", grade.ordinal).apply()
+                last != -1 && grade.ordinal < last
+            }
             val collapse by remember(pageIndex, collapsedOffsetPx) {
                 derivedStateOf {
                     when {
@@ -442,8 +459,7 @@ fun DashboardScreen(
                             moved < -threshold -> false
                             else -> scrollStartPosition >= collapsedOffsetPx / 2
                         }
-                        if (toCollapsed) homeListState.animateScrollToItem(pageIndex + 1, 0)
-                        else homeListState.animateScrollToItem(pageIndex, 0)
+                        homeSnapTo(homeListState, pageIndex, collapsedOffsetPx, toCollapsed)
                     }
                 }
             }
@@ -456,7 +472,7 @@ fun DashboardScreen(
                             homeListState.firstVisibleItemScrollOffset < collapsedOffsetPx
                         if (!inFirstPage || available.y == 0f) return androidx.compose.ui.unit.Velocity.Zero
                         // 손가락을 위로 튕기면 목록 기준 속도가 음수입니다(내용이 위로 감).
-                        if (available.y < 0f) homeListState.animateScrollToItem(pageIndex + 1, 0) else homeListState.animateScrollToItem(pageIndex, 0)
+                        homeSnapTo(homeListState, pageIndex, collapsedOffsetPx, collapsed = available.y < 0f)
                         return available
                     }
                 }
@@ -516,25 +532,17 @@ fun DashboardScreen(
 
                 // 첫 화면 한 장 (화면 높이에 맞춤)
                 item(key = "home_first_page") {
-                    val tierPrefs = remember { context.getSharedPreferences("dashboard_notices", android.content.Context.MODE_PRIVATE) }
-                    val celebrate = remember(grade) {
-                        val last = tierPrefs.getInt("last_seen_tier", -1)
-                        tierPrefs.edit().putInt("last_seen_tier", grade.ordinal).apply()
-                        last != -1 && grade.ordinal < last
-                    }
                     HomeFirstPage(
                         height = pageHeight,
                         score = currentScore,
                         grade = grade,
-                        celebrate = celebrate,
                         rollingScore = rollingScoreDetail,
-                        samples = rollingSamples,
                         usualDiff = usualDiff,
                         benchmarkDiff = benchmarkDiff,
                         benchmarkTable = benchmarkTable,
                         restGainPoints = restGainPoints,
-                        goalScore = dailyGoal?.scoreTarget ?: 70,
-                        fade = 1f - collapse,
+                        progress = { collapse },
+                        anchors = morphAnchors,
                         onScoreDetailClick = { showScoreDetailModal = true },
                         onTrendDetailClick = onNavigateToStatistics,
                         goals = {
@@ -550,30 +558,30 @@ fun DashboardScreen(
                                 modifier = Modifier.fillMaxSize()
                             )
                         },
-                        onSwipeHintClick = { homeScope.launch { homeListState.animateScrollToItem(pageIndex + 1, 0) } }
+                        onSwipeHintClick = { homeScope.launch { homeSnapTo(homeListState, pageIndex, collapsedOffsetPx, collapsed = true) } }
                     )
                 }
 
-                // 위로 밀면 위 1/4에 붙는 작은 지수·그래프 (목록의 일부라 끌어 내리면 그대로 처음 화면으로)
+                // 위로 밀면 위 1/4에 붙는 작은 지수·그래프 자리. 그림은 위에 겹친 HomeMorphLayer가 그리고,
+                // 여기는 누르기·끌기만 받습니다(목록의 일부라 끌어 내리면 그대로 처음 화면으로).
                 stickyHeader(key = "home_compact") {
-                    HomeCompactHeader(
-                        height = pageHeight * 0.25f,
-                        alpha = 1f,
-                        score = currentScore,
-                        grade = grade,
-                        samples = rollingSamples,
-                        goalScore = dailyGoal?.scoreTarget ?: 70,
-                        benchmarkTable = benchmarkTable,
-                        onClick = { homeScope.launch { homeListState.animateScrollToItem(pageIndex, 0) } },
-                        // 머리줄 위에서 끌어도 목록이 움직이게(아래로 끌면 처음 화면으로)
-                        modifier = Modifier.draggable(
-                            state = rememberDraggableState { delta -> homeListState.dispatchRawDelta(-delta) },
-                            orientation = androidx.compose.foundation.gestures.Orientation.Vertical,
-                            onDragStopped = {
-                                if (homePosition() < collapsedOffsetPx * 0.85f) homeListState.animateScrollToItem(pageIndex, 0)
-                                else homeListState.animateScrollToItem(pageIndex + 1, 0)
+                    val isEnHeader = com.digitscore.app.i18n.AppLocale.currentLanguage(context) == com.digitscore.app.i18n.AppLocale.ENGLISH
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(pageHeight * 0.25f)
+                            .semantics {
+                                contentDescription = if (isEnHeader) "Core Index $currentScore. Tap to go back" else "코어 지수 $currentScore. 누르면 처음 화면으로"
                             }
-                        )
+                            .clickable { homeScope.launch { homeSnapTo(homeListState, pageIndex, collapsedOffsetPx, collapsed = false) } }
+                            // 머리줄 위에서 끌어도 목록이 움직이게(아래로 끌면 처음 화면으로)
+                            .draggable(
+                                state = rememberDraggableState { delta -> homeListState.dispatchRawDelta(-delta) },
+                                orientation = androidx.compose.foundation.gestures.Orientation.Vertical,
+                                onDragStopped = {
+                                    homeSnapTo(homeListState, pageIndex, collapsedOffsetPx, collapsed = homePosition() >= collapsedOffsetPx * 0.85f)
+                                }
+                            )
                     )
                 }
 
@@ -615,7 +623,14 @@ fun DashboardScreen(
                 // 연속 일수 · 도장 · 도룡뇽 단계
                 item(key = "home_streak") {
                     val personalBest = remember(rewardState) { com.digitscore.app.data.DailyGoalStore.getPersonalBest(context) }
-                    StreakRewardRow(reward = rewardState, best = personalBest, isEn = com.digitscore.app.i18n.AppLocale.currentLanguage(context) == com.digitscore.app.i18n.AppLocale.ENGLISH)
+                    StreakRewardRow(
+                        reward = rewardState,
+                        best = personalBest,
+                        isEn = com.digitscore.app.i18n.AppLocale.currentLanguage(context) == com.digitscore.app.i18n.AppLocale.ENGLISH,
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = DigitsShape.lg,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                    )
                 }
 
                 item {
@@ -636,6 +651,24 @@ fun DashboardScreen(
                     Spacer(modifier = Modifier.height(pageHeight * 0.75f))
                 }
             }
+            // 처음 화면의 게이지·그래프가 위 1/4 머리줄로 줄어들며 이어지는 층. 누르기는 받지 않아 아래 목록이 그대로 받습니다.
+            HomeMorphLayer(
+                anchors = morphAnchors,
+                progress = { collapse },
+                firstPageTop = {
+                    homeListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "home_first_page" }?.offset?.toFloat()
+                        ?: -collapsedOffsetPx.toFloat()
+                },
+                listPaddingPx = listPaddingPx,
+                bandHeightPx = pagePx * 0.25f,
+                collapsedOffsetPx = collapsedOffsetPx.toFloat(),
+                score = currentScore,
+                grade = grade,
+                celebrate = celebrate,
+                samples = rollingSamples,
+                goalScore = dailyGoal?.scoreTarget ?: 70,
+                benchmarkTable = benchmarkTable
+            )
             }
 
           }
@@ -882,54 +915,16 @@ private fun ThreeGoalsDashboardCard(
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // 헤더: 타이틀 + 상세 (MoreLink)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Flag,
-                        contentDescription = null,
-                        tint = if (isAchieved && !isAppExceeded && !isUnlockExceeded) ScoreGreenText else ScoreYellowText,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = if (rings && rewardState.currentStreak > 0) {
-                            if (isEn) "Today's goals · ${rewardState.currentStreak}-day streak" else "오늘의 목표 · ${rewardState.currentStreak}일 연속"
-                        } else if (isEn) "Today's goals" else "오늘의 목표",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    IconButton(
-                        onClick = { showGoalHelp = true },
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.HelpOutline,
-                            contentDescription = if (isEn) "About today's goals" else "오늘의 목표 안내",
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.outline
-                        )
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    com.digitscore.app.ui.components.MoreLink(text = if (isEn) "Details" else "상세")
-                }
-            }
+            // 헤더: 홈 카드와 같은 제목 줄 (제목 · ? · 상세)
+            HomeSectionTitle(
+                title = if (rings && rewardState.currentStreak > 0) {
+                    if (isEn) "Today's goals · ${rewardState.currentStreak}d streak" else "오늘의 목표 · ${rewardState.currentStreak}일 연속"
+                } else if (isEn) "Today's goals" else "오늘의 목표",
+                onDetailClick = { showDetailDialog = true },
+                isEn = isEn,
+                onHelpClick = { showGoalHelp = true },
+                helpDescription = if (isEn) "About today's goals" else "오늘의 목표 안내"
+            )
 
             if (rings) {
                 val noAppTarget = dailyGoal != null && !isAllManaged && dailyGoal.targetPackageName == null
@@ -1963,12 +1958,13 @@ internal fun CoreIndexSparklineContent(
     }
 
     if (samples.size < 2) {
-        Surface(
-            shape = DigitsShape.sm,
-            color = MaterialTheme.colorScheme.tile.copy(alpha = 0.5f),
+        // Surface는 아래로 가는 손가락을 막으므로 바탕만 칠한 Box를 씁니다(홈에서 겹친 층이 목록 밀기를 막지 않게).
+        Box(
             modifier = modifier
                 .fillMaxWidth()
                 .padding(vertical = 8.dp)
+                .clip(DigitsShape.sm)
+                .background(MaterialTheme.colorScheme.tile.copy(alpha = 0.5f))
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -2016,7 +2012,8 @@ internal fun CoreIndexSparklineContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .horizontalScroll(scrollState)
+                    // 폭에 맞춘 그래프는 넘길 것이 없으니 손가락을 받지 않습니다(위아래 밀기를 목록이 그대로 받게).
+                    .then(if (fitWidth) Modifier else Modifier.horizontalScroll(scrollState))
             ) {
                 Box(
                     modifier = Modifier
@@ -4429,10 +4426,10 @@ private fun GoalRing(
                 drawArc(track, -90f, 360f, false, style = Stroke(stroke.toPx()))
                 if (progress > 0f) drawArc(color, -90f, 360f * progress, false, style = Stroke(stroke.toPx(), cap = StrokeCap.Round))
             }
-            Text(value, fontSize = DigitsTextSize.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+            Text(value, fontSize = DigitsTextSize.headline, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
-        Text(label, fontSize = DigitsTextSize.caption, color = MaterialTheme.colorScheme.outline, maxLines = 2,
-            textAlign = TextAlign.Center, lineHeight = 14.sp, overflow = TextOverflow.Ellipsis)
+        Text(label, fontSize = DigitsTextSize.label, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2,
+            textAlign = TextAlign.Center, lineHeight = 15.sp, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -4474,22 +4471,22 @@ private fun CoreIndexHelpDialog(isEn: Boolean, onDismiss: () -> Unit) {
 
 /**
  * 홈 첫 화면 한 장: 위 1/2 큰 도룡뇽 게이지, 가운데 1/4 최근 24시간 그래프, 아래 1/4 오늘 목표 링.
- * [height]는 화면(목록) 높이입니다. [fade]는 위로 밀수록 0으로 가며 작은 머리줄로 넘어갑니다.
+ * [height]는 화면(목록) 높이입니다. 게이지와 그래프 카드는 자리만 잡고(누르기·화면 읽기 담당),
+ * 그림은 위에 겹친 [HomeMorphLayer]가 그려 위로 밀 때 작은 머리줄로 이어서 줄어듭니다.
+ * [progress]는 위로 민 정도(0 = 처음, 1 = 펼침)입니다.
  */
 @Composable
 private fun HomeFirstPage(
     height: androidx.compose.ui.unit.Dp,
     score: Int,
     grade: ScoreTier,
-    celebrate: Boolean,
     rollingScore: RollingScoreDetail?,
-    samples: List<CoreIndexSampleEntity>,
     usualDiff: Int?,
     benchmarkDiff: Int?,
     benchmarkTable: com.digitscore.app.data.benchmark.BenchmarkTable?,
     restGainPoints: Int?,
-    goalScore: Int,
-    fade: Float,
+    progress: () -> Float,
+    anchors: HomeMorphAnchors,
     onScoreDetailClick: () -> Unit,
     onTrendDetailClick: () -> Unit,
     goals: @Composable () -> Unit,
@@ -4498,20 +4495,24 @@ private fun HomeFirstPage(
     val context = LocalContext.current
     val isEn = com.digitscore.app.i18n.AppLocale.currentLanguage(context) == com.digitscore.app.i18n.AppLocale.ENGLISH
     val gradeText = context.localizedGrade(grade)
-    val isTrackingLive by com.digitscore.app.data.ScoreRepository.isServiceRunning.collectAsState()
     var showHelp by remember { mutableStateOf(false) }
     val estimated = benchmarkTable?.isEstimate == true
+    // 게이지·그래프가 아닌 것들은 밀기 시작하면 빨리 흐려집니다.
+    val fadeOut: androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit = { alpha = (1f - progress() * 1.8f).coerceIn(0f, 1f) }
 
     Column(
-        modifier = Modifier.fillMaxWidth().height(height),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height)
+            .onGloballyPositioned { anchors.page = it; anchors.update() },
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // ---- 위 1/2: 지수 ----
-        Box(modifier = Modifier.fillMaxWidth().weight(2f).graphicsLayer { alpha = fade.coerceIn(0f, 1f) }) {
+        Box(modifier = Modifier.fillMaxWidth().weight(2f)) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                // 아래 두 줄(상태·비교) 자리를 빼고 남는 높이 안에서 가장 크게
-                val gaugeSize = minOf(maxWidth * 0.78f, maxHeight - 56.dp).coerceAtLeast(120.dp)
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // 아래 상태 줄 자리만 빼고 남는 높이 안에서 가장 크게
+                val gaugeSize = minOf(maxWidth * 0.8f, maxHeight - 40.dp).coerceAtLeast(120.dp)
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val compare = buildList {
                         when {
                             restGainPoints != null -> add((if (isEn) "+${restGainPoints}P while resting" else "쉬는 동안 +${restGainPoints}P") to 1)
@@ -4528,32 +4529,45 @@ private fun HomeFirstPage(
                         rollingScore?.flow == ScoreFlow.CALIBRATING -> if (isEn) "Calibrating" else "보정 중"
                         else -> if (isEn) "Steady" else "유지 중"
                     }
-                    com.digitscore.app.ui.components.CoreIndexGaugeLarge(
-                        score = score,
-                        grade = gradeText,
-                        size = gaugeSize,
-                        celebrate = celebrate,
-                        contentDescription = (if (isEn) "Core Index $score, $gradeText, $flowText. " else "코어 지수 $score, $gradeText, $flowText. ") +
-                            compare.joinToString(". ") { it.first },
-                        modifier = Modifier.tapWithoutDrag(onClick = onScoreDetailClick)
+                    // 게이지 자리(그림은 HomeMorphLayer). 누르면 지수 상세.
+                    Box(
+                        modifier = Modifier
+                            .size(gaugeSize)
+                            .homeAnchor(anchors, HomeMorphAnchors.GAUGE)
+                            .clearAndSetSemantics {
+                                contentDescription = (if (isEn) "Core Index $score, $gradeText, $flowText. " else "코어 지수 $score, $gradeText, $flowText. ") +
+                                    compare.joinToString(". ") { it.first }
+                            }
+                            .tapWithoutDrag(onClick = onScoreDetailClick)
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = DigitsShape.xs, color = MaterialTheme.colorScheme.tile.copy(alpha = 0.7f)) {
-                            Text(flowText, fontSize = DigitsTextSize.caption, fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp), maxLines = 1)
-                        }
-                        compare.forEach { (text, sign) ->
-                            Text(text, fontSize = DigitsTextSize.label, fontWeight = FontWeight.Medium, maxLines = 1,
-                                color = when { sign > 0 -> ScoreGreenText; sign < 0 -> ScoreRedText; else -> MaterialTheme.colorScheme.outline })
+                    // 상태와 비교를 한 줄 알약으로
+                    // 게이지 바로 아래라 게이지 안쪽 빈 곳으로 비쳐 보이지 않게 가장 먼저 사라집니다.
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.tile.copy(alpha = 0.7f),
+                        modifier = Modifier.graphicsLayer { alpha = (1f - progress() * 8f).coerceIn(0f, 1f) }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(flowText, fontSize = DigitsTextSize.body, fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                            compare.forEach { (text, sign) ->
+                                Text("·", fontSize = DigitsTextSize.body, color = MaterialTheme.colorScheme.outline)
+                                Text(text, fontSize = DigitsTextSize.body, fontWeight = FontWeight.Medium, maxLines = 1,
+                                    color = when { sign > 0 -> ScoreGreenText; sign < 0 -> ScoreRedText; else -> MaterialTheme.colorScheme.outline })
+                            }
                         }
                     }
                 }
             }
             // 오른쪽 위: 안내 · 공유
-            Row(modifier = Modifier.align(Alignment.TopEnd)) {
-                IconButton(onClick = { showHelp = true }, modifier = Modifier.size(36.dp)) {
+            Row(modifier = Modifier.align(Alignment.TopEnd).graphicsLayer(fadeOut)) {
+                IconButton(onClick = { showHelp = true }, modifier = Modifier.size(40.dp)) {
                     Icon(Icons.Rounded.HelpOutline, contentDescription = if (isEn) "About the Core Index" else "코어 지수 안내",
-                        modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.outline)
+                        modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.outline)
                 }
                 IconButton(onClick = {
                     val reward = com.digitscore.app.data.DailyGoalStore.getRewardState(context)
@@ -4564,55 +4578,156 @@ private fun HomeFirstPage(
                             streakDays = reward.currentStreak, isEn = isEn, dateText = com.digitscore.app.share.IndexShareCard.today(isEn)
                         )
                     )
-                }, modifier = Modifier.size(36.dp)) {
+                }, modifier = Modifier.size(40.dp)) {
                     Icon(Icons.Rounded.Share, contentDescription = if (isEn) "Share Core Index" else "코어 지수 공유",
-                        modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.outline)
+                        modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.outline)
                 }
             }
         }
 
-        // ---- 가운데 1/4: 최근 24시간 그래프 ----
-        Card(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            shape = DigitsShape.lg,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        // ---- 가운데 1/4: 최근 24시간 그래프 (자리와 '상세' 누르기만. 그림은 HomeMorphLayer) ----
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .homeAnchor(anchors, HomeMorphAnchors.CARD)
+                .graphicsLayer { alpha = if (anchors.ready) 0f else 1f }
         ) {
-            Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (isEn) "Last 24 hours" else "최근 24시간", fontSize = DigitsTextSize.body, fontWeight = FontWeight.Bold)
-                    Row(modifier = Modifier.clickable(onClick = onTrendDetailClick), verticalAlignment = Alignment.CenterVertically) {
-                        com.digitscore.app.ui.components.MoreLink(text = if (isEn) "Details" else "상세")
-                    }
-                }
-                CoreIndexSparklineContent(
-                    currentScore = score,
-                    samples = samples,
-                    isEn = isEn,
-                    isTrackingLive = isTrackingLive,
-                    modifier = Modifier.weight(1f),
-                    goalScore = goalScore,
-                    benchmarkCellFor = benchmarkTable?.let { t -> { date -> t.cellFor(com.digitscore.app.data.benchmark.DayType.of(date)) } },
-                    fitWidth = true
-                )
-                ChartLegendRow(isEn = isEn, benchmark = benchmarkTable)
+            HomeChartCardContent(isEn = isEn, benchmark = benchmarkTable, onDetailClick = onTrendDetailClick) {
+                Spacer(Modifier.fillMaxWidth().weight(1f).homeAnchor(anchors, HomeMorphAnchors.CHART))
             }
         }
 
         // ---- 아래 1/4: 오늘 목표 ----
-        Box(modifier = Modifier.fillMaxWidth().weight(1f)) { goals() }
+        Box(modifier = Modifier.fillMaxWidth().weight(1f).graphicsLayer(fadeOut)) { goals() }
 
         // 위로 밀어 더 보기
         Row(
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onSwipeHintClick).padding(bottom = 2.dp),
+            modifier = Modifier.fillMaxWidth().graphicsLayer(fadeOut).clickable(onClick = onSwipeHintClick).padding(bottom = 2.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.outline)
-            Text(if (isEn) "Swipe up for more" else "위로 밀어 더 보기", fontSize = DigitsTextSize.caption, color = MaterialTheme.colorScheme.outline)
+            Text(if (isEn) "Swipe up for more" else "위로 밀어 더 보기", fontSize = DigitsTextSize.label, color = MaterialTheme.colorScheme.outline)
         }
     }
 
     if (showHelp) CoreIndexHelpDialog(isEn = isEn, onDismiss = { showHelp = false })
+}
+
+/** 홈 카드 제목 한 줄: 제목 · (안내 ?) · 오른쪽 '상세 >'. 홈의 모든 카드가 같은 모양을 씁니다. */
+@Composable
+private fun HomeSectionTitle(
+    title: String,
+    onDetailClick: (() -> Unit)?,
+    isEn: Boolean,
+    onHelpClick: (() -> Unit)? = null,
+    helpDescription: String? = null,
+    showDetail: Boolean = true
+) {
+    Row(modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, fontSize = DigitsTextSize.emphasis, fontWeight = FontWeight.Bold, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (onHelpClick != null) {
+                IconButton(onClick = onHelpClick, modifier = Modifier.size(28.dp)) {
+                    Icon(Icons.Rounded.HelpOutline, contentDescription = helpDescription, modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.outline)
+                }
+            }
+        }
+        if (showDetail) com.digitscore.app.ui.components.MoreLink(text = if (isEn) "Details" else "상세", onClick = onDetailClick)
+    }
+}
+
+/** 최근 24시간 카드 속: 제목 줄 · 그래프 자리([chart]) · 범례. 처음 화면과 겹친 층이 같은 배치를 씁니다. */
+@Composable
+private fun HomeChartCardContent(
+    isEn: Boolean,
+    benchmark: com.digitscore.app.data.benchmark.BenchmarkTable?,
+    onDetailClick: (() -> Unit)?,
+    chart: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        HomeSectionTitle(title = if (isEn) "Last 24 hours" else "최근 24시간", onDetailClick = onDetailClick, isEn = isEn)
+        chart()
+        ChartLegendRow(isEn = isEn, benchmark = benchmark)
+    }
+}
+
+/** 처음 화면에서 게이지·그래프 자리의 위치(첫 화면 기준). 겹친 층이 이 자리에서 머리줄로 옮겨 그립니다. */
+@androidx.compose.runtime.Stable
+private class HomeMorphAnchors {
+    var page: androidx.compose.ui.layout.LayoutCoordinates? = null
+    private val parts = HashMap<String, androidx.compose.ui.layout.LayoutCoordinates>()
+    var gauge by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
+        private set
+    var card by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
+        private set
+    var chart by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
+        private set
+    val ready: Boolean get() = gauge != null && card != null && chart != null
+
+    fun put(key: String, coordinates: androidx.compose.ui.layout.LayoutCoordinates) {
+        parts[key] = coordinates
+        update()
+    }
+
+    fun update() {
+        val p = page?.takeIf { it.isAttached } ?: return
+        fun rel(key: String) = parts[key]?.takeIf { it.isAttached }?.let { p.localBoundingBoxOf(it, clipBounds = false) }
+        rel(GAUGE)?.let { gauge = it }
+        rel(CARD)?.let { card = it }
+        rel(CHART)?.let { chart = it }
+    }
+
+    companion object {
+        const val GAUGE = "gauge"
+        const val CARD = "card"
+        const val CHART = "chart"
+    }
+}
+
+private fun Modifier.homeAnchor(anchors: HomeMorphAnchors, key: String): Modifier =
+    onGloballyPositioned { anchors.put(key, it) }
+
+/** 자식을 [rect](부모 기준 픽셀) 자리·크기로 놓습니다. 위치는 그리기 직전 단계에서 읽어 다시 구성하지 않습니다. */
+private fun Modifier.placeAt(rect: () -> androidx.compose.ui.geometry.Rect): Modifier = layout { measurable, constraints ->
+    val r = rect()
+    val placeable = measurable.measure(
+        androidx.compose.ui.unit.Constraints.fixed(r.width.roundToInt().coerceAtLeast(0), r.height.roundToInt().coerceAtLeast(0))
+    )
+    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(r.left.roundToInt(), r.top.roundToInt()) }
+}
+
+/** 위로 밀거나 손을 뗐을 때 처음 화면(0) 또는 펼친 화면(작은 머리줄)으로 감속 곡선을 따라 이어 갑니다. */
+private suspend fun homeSnapTo(
+    state: androidx.compose.foundation.lazy.LazyListState,
+    pageIndex: Int,
+    collapsedOffsetPx: Int,
+    collapsed: Boolean
+) {
+    val spec = androidx.compose.animation.core.tween<Float>(
+        durationMillis = 320,
+        easing = androidx.compose.animation.core.FastOutSlowInEasing
+    )
+    val index = state.firstVisibleItemIndex
+    when {
+        index < pageIndex -> state.animateScrollToItem(if (collapsed) pageIndex + 1 else pageIndex, 0)
+        index == pageIndex -> {
+            val target = if (collapsed) collapsedOffsetPx else 0
+            state.animateScrollBy((target - state.firstVisibleItemScrollOffset).toFloat(), spec)
+        }
+        collapsed -> if (index != pageIndex + 1 || state.firstVisibleItemScrollOffset != 0) state.animateScrollToItem(pageIndex + 1, 0)
+        else -> {
+            // 아래 내용에서 머리줄을 누르면: 펼친 자리로 옮긴 뒤 처음 화면까지 이어서 펼칩니다.
+            state.scrollToItem(pageIndex + 1, 0)
+            state.animateScrollBy(-collapsedOffsetPx.toFloat(), spec)
+        }
+    }
 }
 
 private fun signedLine(diff: Int, label: String, isEn: Boolean, prefix: Boolean): String {
@@ -4627,7 +4742,7 @@ private fun signedLine(diff: Int, label: String, isEn: Boolean, prefix: Boolean)
 /** 그래프 범례: 내 지수 · 목표 지수 · 평균(또는 추정 평균) · 보통 범위. 통계 화면과 같은 표기. */
 @Composable
 internal fun ChartLegendRow(isEn: Boolean, benchmark: com.digitscore.app.data.benchmark.BenchmarkTable?) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         LegendSwatch(isEn, if (isEn) "Me" else "내 지수") { Box(Modifier.width(10.dp).height(2.dp).background(ScoreGreen)) }
         LegendSwatch(isEn, if (isEn) "Goal" else "목표 지수") { Box(Modifier.width(10.dp).height(1.5.dp).background(BenchmarkChartStyle.goalColor)) }
         if (benchmark != null) {
@@ -4643,59 +4758,127 @@ internal fun ChartLegendRow(isEn: Boolean, benchmark: com.digitscore.app.data.be
 
 @Composable
 private fun LegendSwatch(isEn: Boolean, label: String, swatch: @Composable () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         swatch()
-        Text(label, fontSize = DigitsTextSize.tiny, color = MaterialTheme.colorScheme.outline, maxLines = 1)
+        Text(label, fontSize = DigitsTextSize.caption, color = MaterialTheme.colorScheme.outline, maxLines = 1)
     }
 }
 
-/** 위로 밀었을 때 위 1/4에 고정되는 작은 지수와 그래프. 누르면 처음 화면으로. */
+/**
+ * 처음 화면의 게이지와 그래프 카드를 그리는 겹친 층. 위로 민 정도([progress])에 따라
+ * 처음 자리에서 위 1/4 머리줄(왼쪽 작은 게이지 · 오른쪽 작은 그래프) 자리로 크기와 위치가 이어서 바뀝니다.
+ * 누르기는 받지 않습니다(아래 목록의 자리가 받음). 화면 읽기도 목록 쪽이 맡습니다.
+ */
 @Composable
-private fun HomeCompactHeader(
-    height: androidx.compose.ui.unit.Dp,
-    alpha: Float,
+private fun HomeMorphLayer(
+    anchors: HomeMorphAnchors,
+    progress: () -> Float,
+    firstPageTop: () -> Float,
+    listPaddingPx: Float,
+    bandHeightPx: Float,
+    collapsedOffsetPx: Float,
     score: Int,
     grade: ScoreTier,
+    celebrate: Boolean,
     samples: List<CoreIndexSampleEntity>,
     goalScore: Int,
-    benchmarkTable: com.digitscore.app.data.benchmark.BenchmarkTable?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    benchmarkTable: com.digitscore.app.data.benchmark.BenchmarkTable?
 ) {
+    val gaugeStart = anchors.gauge ?: return
+    val cardStart = anchors.card ?: return
+    val chartStart = anchors.chart ?: return
     val context = LocalContext.current
     val isEn = com.digitscore.app.i18n.AppLocale.currentLanguage(context) == com.digitscore.app.i18n.AppLocale.ENGLISH
     val isTrackingLive by com.digitscore.app.data.ScoreRepository.isServiceRunning.collectAsState()
-    Surface(
-        modifier = modifier.fillMaxWidth().height(height).graphicsLayer { this.alpha = alpha }.clickable(onClick = onClick),
-        color = MaterialTheme.colorScheme.background
-    ) {
-        Card(
-            modifier = Modifier.fillMaxSize().padding(bottom = 8.dp),
-            shape = DigitsShape.lg,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val d8 = with(density) { 8.dp.toPx() }
+    val d10 = with(density) { 10.dp.toPx() }
+    val d12 = with(density) { 12.dp.toPx() }
+    val background = MaterialTheme.colorScheme.background
+    val cardColor = MaterialTheme.colorScheme.surfaceVariant
+    val benchmarkCellFor = benchmarkTable?.let { t -> { date: java.time.LocalDate -> t.cellFor(com.digitscore.app.data.benchmark.DayType.of(date)) } }
+    val showFullChart by remember { derivedStateOf { progress() < 0.7f } }
+    val showCompactChart by remember { derivedStateOf { progress() > 0.3f } }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().clearAndSetSemantics { }) {
+        val width = constraints.maxWidth.toFloat()
+        // 펼친 화면의 머리줄 자리
+        val cardEnd = androidx.compose.ui.geometry.Rect(listPaddingPx, 0f, width - listPaddingPx, bandHeightPx - d8)
+        val gaugeEndSize = cardEnd.height - 2 * d8
+        val gaugeEnd = androidx.compose.ui.geometry.Rect(cardEnd.left + d12, d8, cardEnd.left + d12 + gaugeEndSize, d8 + gaugeEndSize)
+        val chartEnd = androidx.compose.ui.geometry.Rect(gaugeEnd.right + d10, d8, cardEnd.right - d12, cardEnd.bottom - d8)
+        fun t() = progress().coerceIn(0f, 1f)
+        // 처음 화면 안에서 민 만큼은 되돌려, 게이지·그래프가 목록과 함께 밀려 올라가지 않고 제자리에서 머리줄로 곧게 옮겨 가게 합니다.
+        fun live(r: androidx.compose.ui.geometry.Rect) = r.translate(listPaddingPx, firstPageTop() + t() * collapsedOffsetPx)
+        fun now(start: androidx.compose.ui.geometry.Rect, end: androidx.compose.ui.geometry.Rect) =
+            androidx.compose.ui.geometry.lerp(live(start), end, t())
+
+        // 펼친 뒤 아래 내용이 머리줄 밑으로 지나갈 때 가려 주는 바탕
+        Box(
+            Modifier
+                .placeAt { androidx.compose.ui.geometry.Rect(0f, 0f, width, bandHeightPx) }
+                .graphicsLayer { alpha = ((t() - 0.9f) / 0.1f).coerceIn(0f, 1f) }
+                .background(background)
+        )
+        // 카드 바탕: 그래프 카드 → 머리줄 카드
+        Box(
+            Modifier
+                .placeAt { now(cardStart, cardEnd) }
+                .clip(DigitsShape.lg)
+                .background(cardColor)
         ) {
-            Row(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BoxWithConstraints(modifier = Modifier.fillMaxHeight().aspectRatio(1f), contentAlignment = Alignment.Center) {
-                    com.digitscore.app.ui.components.CoreIndexGaugeLarge(
-                        score = score,
-                        grade = context.localizedGrade(grade),
-                        size = minOf(maxWidth, maxHeight),
-                        contentDescription = if (isEn) "Core Index $score" else "코어 지수 $score"
+            // 제목·범례는 처음 크기 그대로 두고(잘림) 밀기 시작하면 흐려집니다.
+            Box(
+                Modifier
+                    .wrapContentSize(Alignment.TopStart, unbounded = true)
+                    .requiredSize(with(density) { cardStart.width.toDp() }, with(density) { cardStart.height.toDp() })
+                    .graphicsLayer { alpha = (1f - t() * 2.5f).coerceIn(0f, 1f) }
+            ) {
+                HomeChartCardContent(isEn = isEn, benchmark = benchmarkTable, onDetailClick = null) {
+                    Spacer(Modifier.fillMaxWidth().weight(1f))
+                }
+            }
+        }
+        // 그래프: 자세한 그래프 → 작은 그래프로 겹쳐 바뀜
+        Box(Modifier.placeAt { now(chartStart, chartEnd) }) {
+            if (showFullChart) {
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - (t() - 0.3f) / 0.4f).coerceIn(0f, 1f) }) {
+                    CoreIndexSparklineContent(
+                        currentScore = score, samples = samples, isEn = isEn, isTrackingLive = isTrackingLive,
+                        modifier = Modifier.fillMaxSize(), goalScore = goalScore, benchmarkCellFor = benchmarkCellFor, fitWidth = true
                     )
                 }
-                Spacer(Modifier.width(10.dp))
-                CoreIndexSparklineContent(
-                    currentScore = score,
-                    samples = samples,
-                    isEn = isEn,
-                    isTrackingLive = isTrackingLive,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    goalScore = goalScore,
-                    benchmarkCellFor = benchmarkTable?.let { t -> { date -> t.cellFor(com.digitscore.app.data.benchmark.DayType.of(date)) } },
-                    fitWidth = true,
-                    compact = true
-                )
             }
+            if (showCompactChart) {
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = ((t() - 0.3f) / 0.4f).coerceIn(0f, 1f) }) {
+                    CoreIndexSparklineContent(
+                        currentScore = score, samples = samples, isEn = isEn, isTrackingLive = isTrackingLive,
+                        modifier = Modifier.fillMaxSize(), goalScore = goalScore, benchmarkCellFor = benchmarkCellFor,
+                        fitWidth = true, compact = true
+                    )
+                }
+            }
+        }
+        // 도룡뇽 게이지: 처음 크기로 그리고 크기·위치만 옮깁니다(같은 그림이 줄어듦).
+        Box(
+            Modifier
+                .placeAt { androidx.compose.ui.geometry.Rect(0f, 0f, gaugeStart.width, gaugeStart.height) }
+                .graphicsLayer {
+                    val r = now(gaugeStart, gaugeEnd)
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                    translationX = r.left
+                    translationY = r.top
+                    val scale = if (gaugeStart.width > 0f) r.width / gaugeStart.width else 1f
+                    scaleX = scale
+                    scaleY = scale
+                }
+        ) {
+            com.digitscore.app.ui.components.CoreIndexGaugeLarge(
+                score = score,
+                grade = context.localizedGrade(grade),
+                size = with(density) { gaugeStart.width.toDp() },
+                celebrate = celebrate
+            )
         }
     }
 }
@@ -4712,10 +4895,10 @@ private fun HomeAdviceLine(guidance: CoreIndexGuidance?, onClick: () -> Unit) {
         shape = DigitsShape.lg,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(8.dp))
-            Text(text, fontSize = DigitsTextSize.body, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 2)
+        Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(10.dp))
+            Text(text, fontSize = DigitsTextSize.bodyLarge, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 2)
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.outline)
         }
     }
@@ -4732,28 +4915,51 @@ private fun HomeBenchmarkCard(table: com.digitscore.app.data.benchmark.Benchmark
         shape = DigitsShape.lg,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                (if (isEn) "Compared with " else "") + com.digitscore.app.ui.components.benchmarkLabel(table, isEn) + (if (isEn) "" else "과 비교"),
-                fontSize = DigitsTextSize.body, fontWeight = FontWeight.Bold
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            HomeSectionTitle(
+                title = com.digitscore.app.ui.components.benchmarkLabel(table, isEn).let { label ->
+                    if (isEn) "Compared with ${label.replaceFirstChar { it.lowercase() }}" else "${label}과 비교"
+                },
+                onDetailClick = null,
+                isEn = isEn,
+                showDetail = false
             )
-            Text(if (isEn) "Managed apps ${managedMinutes.roundToInt()}min" else "관리 앱 ${managedMinutes.roundToInt()}min", fontSize = DigitsTextSize.label)
-            com.digitscore.app.ui.components.BenchmarkAverageLine(
-                mine = managedMinutes, stat = cell.managedMinutes,
-                format = { formatInsightDuration((it * 60_000).toLong()) }, estimate = table.isEstimate
-            )
-            Text(if (isEn) "Unlocks $unlocks" else "잠금 해제 ${unlocks}회", fontSize = DigitsTextSize.label)
-            com.digitscore.app.ui.components.BenchmarkAverageLine(
-                mine = unlocks.toDouble(), stat = cell.unlocks,
-                format = { com.digitscore.app.i18n.formatCountSmallUnit(kotlin.math.round(it).toInt()).text }, estimate = table.isEstimate
-            )
+            HomeCompareRow(
+                label = if (isEn) "Managed apps" else "관리 앱",
+                value = formatInsightDuration((managedMinutes * 60_000).toLong())
+            ) {
+                com.digitscore.app.ui.components.BenchmarkAverageLine(
+                    mine = managedMinutes, stat = cell.managedMinutes,
+                    format = { formatInsightDuration((it * 60_000).toLong()) }, estimate = table.isEstimate
+                )
+            }
+            HomeCompareRow(
+                label = if (isEn) "Unlocks" else "잠금 해제",
+                value = com.digitscore.app.i18n.formatCountSmallUnit(unlocks).text
+            ) {
+                com.digitscore.app.ui.components.BenchmarkAverageLine(
+                    mine = unlocks.toDouble(), stat = cell.unlocks,
+                    format = { com.digitscore.app.i18n.formatCountSmallUnit(kotlin.math.round(it).toInt()).text }, estimate = table.isEstimate
+                )
+            }
             if (table.isEstimate) {
                 Text(
                     if (isEn) "Estimated from typical usage until 5 or more people join." else "참여자가 5명 모이기 전까지는 일반적인 사용량으로 계산한 추정값입니다.",
-                    fontSize = DigitsTextSize.tiny, color = MaterialTheme.colorScheme.outline
+                    fontSize = DigitsTextSize.caption, lineHeight = 15.sp, color = MaterialTheme.colorScheme.outline
                 )
             }
         }
     }
 }
 
+/** 비교 카드 한 항목: 왼쪽 항목 이름, 오른쪽 내 값(굵게), 아래 줄에 평균. */
+@Composable
+private fun HomeCompareRow(label: String, value: String, average: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, fontSize = DigitsTextSize.bodyLarge, modifier = Modifier.weight(1f))
+            Text(value, fontSize = DigitsTextSize.bodyLarge, fontWeight = FontWeight.Bold)
+        }
+        average()
+    }
+}
