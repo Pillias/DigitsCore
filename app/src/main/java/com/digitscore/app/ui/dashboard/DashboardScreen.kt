@@ -1958,12 +1958,13 @@ internal fun CoreIndexSparklineContent(
     }
 
     if (samples.size < 2) {
-        Surface(
-            shape = DigitsShape.sm,
-            color = MaterialTheme.colorScheme.tile.copy(alpha = 0.5f),
+        // Surface는 아래로 가는 손가락을 막으므로 바탕만 칠한 Box를 씁니다(홈에서 겹친 층이 목록 밀기를 막지 않게).
+        Box(
             modifier = modifier
                 .fillMaxWidth()
                 .padding(vertical = 8.dp)
+                .clip(DigitsShape.sm)
+                .background(MaterialTheme.colorScheme.tile.copy(alpha = 0.5f))
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -2011,7 +2012,8 @@ internal fun CoreIndexSparklineContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .horizontalScroll(scrollState)
+                    // 폭에 맞춘 그래프는 넘길 것이 없으니 손가락을 받지 않습니다(위아래 밀기를 목록이 그대로 받게).
+                    .then(if (fitWidth) Modifier else Modifier.horizontalScroll(scrollState))
             ) {
                 Box(
                     modifier = Modifier
