@@ -45,9 +45,10 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
         com.digitscore.app.data.entity.UsageHourEntity::class,
         com.digitscore.app.data.entity.ScoreHourEntity::class,
         com.digitscore.app.data.entity.ScoreImpactHourEntity::class,
-        com.digitscore.app.data.entity.StatisticsStateEntity::class
+        com.digitscore.app.data.entity.StatisticsStateEntity::class,
+        com.digitscore.app.data.entity.InboxItemEntity::class
     ],
-    version = 20,
+    version = 21,
     exportSchema = true
 )
 abstract class DigitsDatabase : RoomDatabase() {
@@ -61,6 +62,7 @@ abstract class DigitsDatabase : RoomDatabase() {
     abstract fun appDailyInteractionDao(): AppDailyInteractionDao
     abstract fun cumulativeScoreStateDao(): com.digitscore.app.data.dao.CumulativeScoreStateDao
     abstract fun statisticsDao(): com.digitscore.app.data.dao.StatisticsDao
+    abstract fun inboxDao(): com.digitscore.app.data.dao.InboxDao
 
     companion object {
         private const val DATABASE_NAME = "digitscore_database"
@@ -504,6 +506,28 @@ abstract class DigitsDatabase : RoomDatabase() {
             }
         }
 
+        /** 앱 알림함 기록(30일). */
+        internal val MIGRATION_20_21 = object : Migration(20, 21) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `inbox_items` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `kind` TEXT NOT NULL,
+                        `groupKey` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `body` TEXT NOT NULL,
+                        `count` INTEGER NOT NULL,
+                        `firstAt` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_inbox_items_groupKey` ON `inbox_items` (`groupKey`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_inbox_items_createdAt` ON `inbox_items` (`createdAt`)")
+            }
+        }
+
         @Volatile
         private var INSTANCE: DigitsDatabase? = null
 
@@ -537,7 +561,8 @@ abstract class DigitsDatabase : RoomDatabase() {
                         MIGRATION_16_17,
                         MIGRATION_17_18,
                         MIGRATION_18_19,
-                        MIGRATION_19_20
+                        MIGRATION_19_20,
+                        MIGRATION_20_21
                     )
                     .fallbackToDestructiveMigrationOnDowngrade()
                 if (passphrase != null) {

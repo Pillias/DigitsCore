@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Check
@@ -54,7 +55,9 @@ fun LabeledTopAction(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     onClick: () -> Unit,
-    contentDescription: String = label
+    contentDescription: String = label,
+    /** 새 소식이 있을 때 아이콘 오른쪽 위에 작은 점 하나. 숫자는 쓰지 않습니다. */
+    dot: Boolean = false
 ) {
     Column(
         modifier = Modifier
@@ -65,12 +68,23 @@ fun LabeledTopAction(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.size(22.dp)
-        )
+        androidx.compose.foundation.layout.Box {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.size(22.dp)
+            )
+            if (dot) {
+                val dotColor = MaterialTheme.colorScheme.primary
+                androidx.compose.foundation.layout.Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .size(8.dp)
+                        .drawBehind { drawCircle(dotColor) }
+                )
+            }
+        }
         Text(
             text = label,
             fontSize = DigitsTextSize.caption,

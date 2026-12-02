@@ -50,6 +50,7 @@ object PrivacyDataManager {
             db.deviceInteractionEventDao().deleteAll()
             db.scoreDao().deleteAllScoreHistories()
         }
+        com.digitscore.app.data.inbox.InboxStore.clearAll(appContext)
         appContext.getSharedPreferences("tracking_state", Context.MODE_PRIVATE)
             .edit()
             .clear()

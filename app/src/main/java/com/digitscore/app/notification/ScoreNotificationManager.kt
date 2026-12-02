@@ -5,6 +5,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import com.digitscore.app.data.inbox.InboxKind
+import com.digitscore.app.data.inbox.InboxStore
 import android.content.Intent
 import android.os.Build
 import java.util.Locale
@@ -94,6 +96,22 @@ object ScoreNotificationManager {
             androidx.core.app.NotificationManagerCompat.from(context)
                 .notify(TRACKING_RESUME_NOTIFICATION_ID, notification)
         }
+    }
+
+    /**
+     * 앱을 열면 이미 본 것으로 보고 알림창에서 치웁니다. 내용은 앱 알림함에 남아 있습니다.
+     * 홈 화면 아이콘 배지는 알림창에 남은 알림 개수라서, 치우면 배지도 사라집니다.
+     * 측정 상태(상시 알림)와 버튼으로 답해야 하는 목표 한도 알림, 아침 안내는 남깁니다.
+     */
+    fun clearSeenNotifications(context: Context) {
+        val manager = androidx.core.app.NotificationManagerCompat.from(context)
+        listOf(
+            GUIDANCE_NOTIFICATION_ID,
+            GOAL_NOTIFICATION_ID,
+            GOAL_UNLOCK_NOTIFICATION_ID,
+            NOTIFICATION_ID_WEEKLY_REPORT,
+            TRACKING_RESUME_NOTIFICATION_ID
+        ).forEach { runCatching { manager.cancel(it) } }
     }
 
     fun createNotificationChannel(context: Context) {
@@ -203,6 +221,12 @@ object ScoreNotificationManager {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 
+        InboxStore.record(
+            context, InboxKind.WEEKLY,
+            title = strings.getString(R.string.weekly_report_notification_title),
+            body = desc,
+            key = java.time.LocalDate.now().toString()
+        )
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(NOTIFICATION_ID_WEEKLY_REPORT, notification)
     }
@@ -258,6 +282,10 @@ object ScoreNotificationManager {
             .setContentIntent(pendingIntent)
             .build()
 
+        InboxStore.record(
+            context, InboxKind.GOAL, title = title, body = content,
+            key = "milestone:${goal.dateString}:${if (forUnlock) "unlock" else "main"}"
+        )
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         // 앱 목표와 잠금 해제 목표 알림이 같은 주기에 함께 와도 서로 덮어쓰지 않게 ID를 나눕니다.
         manager.notify(if (forUnlock) GOAL_UNLOCK_NOTIFICATION_ID else GOAL_NOTIFICATION_ID, notification)
@@ -341,6 +369,7 @@ object ScoreNotificationManager {
             stopTodayPendingIntent
         )
 
+        InboxStore.record(context, InboxKind.GOAL, title = title, body = content, key = "limit:${goal.dateString}:$pkg")
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(NOTIFICATION_ID_GOAL_LIMIT, builder.build())
     }
@@ -443,6 +472,11 @@ object ScoreNotificationManager {
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()
+        InboxStore.record(
+            context, InboxKind.GUIDANCE,
+            title = strings.getString(R.string.rapid_alert_title, score),
+            body = expanded
+        )
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(GUIDANCE_NOTIFICATION_ID, notification)
     }
