@@ -6,6 +6,9 @@ import com.digitscore.app.ui.components.tapWithoutDrag
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.composed
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -421,6 +424,8 @@ fun DashboardScreen(
             val collapsedOffsetPx = (pagePx + listSpacingPx).toInt()
             val pageIndex = (if (activeTimeRule != null) 1 else 0) + (if (trackingProblem != TrackingProblem.NONE) 1 else 0)
             val morphAnchors = remember { HomeMorphAnchors() }
+            // 최근 24시간 그래프를 옆으로 넘긴 정도. 처음 화면과 머리줄 작은 그래프가 같이 씁니다(0 = 가장 최근).
+            val chartScroll = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
             // 등급이 오른 순간에만 게이지를 0부터 다시 채웁니다.
             val celebrate = remember(grade) {
                 val tierPrefs = context.getSharedPreferences("dashboard_notices", android.content.Context.MODE_PRIVATE)
@@ -543,6 +548,7 @@ fun DashboardScreen(
                         restGainPoints = restGainPoints,
                         progress = { collapse },
                         anchors = morphAnchors,
+                        chartScroll = chartScroll,
                         onScoreDetailClick = { showScoreDetailModal = true },
                         onTrendDetailClick = onNavigateToStatistics,
                         goals = {
@@ -566,15 +572,12 @@ fun DashboardScreen(
                 // 여기는 누르기·끌기만 받습니다(목록의 일부라 끌어 내리면 그대로 처음 화면으로).
                 stickyHeader(key = "home_compact") {
                     val isEnHeader = com.digitscore.app.i18n.AppLocale.currentLanguage(context) == com.digitscore.app.i18n.AppLocale.ENGLISH
-                    Box(
+                    // 겹친 층의 머리줄과 같은 배치: 왼쪽 작은 게이지(누르면 지수 상세) · 오른쪽 작은 그래프(옆으로 넘기기, 누르면 통계).
+                    // 머리줄 어디서든 위아래로 끌면 목록이 움직이고, 아래로 끌어 놓으면 처음 화면으로 돌아갑니다.
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(pageHeight * 0.25f)
-                            .semantics {
-                                contentDescription = if (isEnHeader) "Core Index $currentScore. Tap to go back" else "코어 지수 $currentScore. 누르면 처음 화면으로"
-                            }
-                            .clickable { homeScope.launch { homeSnapTo(homeListState, pageIndex, collapsedOffsetPx, collapsed = false) } }
-                            // 머리줄 위에서 끌어도 목록이 움직이게(아래로 끌면 처음 화면으로)
                             .draggable(
                                 state = rememberDraggableState { delta -> homeListState.dispatchRawDelta(-delta) },
                                 orientation = androidx.compose.foundation.gestures.Orientation.Vertical,
@@ -582,7 +585,26 @@ fun DashboardScreen(
                                     homeSnapTo(homeListState, pageIndex, collapsedOffsetPx, collapsed = homePosition() >= collapsedOffsetPx * 0.85f)
                                 }
                             )
-                    )
+                            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .aspectRatio(1f)
+                                .semantics {
+                                    contentDescription = if (isEnHeader) "Core Index $currentScore" else "코어 지수 $currentScore"
+                                }
+                                .tapWithoutDrag { showScoreDetailModal = true }
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .semantics { contentDescription = if (isEnHeader) "Last 24 hours" else "최근 24시간" }
+                                .homeChartGestures(chartScroll, onTap = onNavigateToStatistics)
+                        )
+                    }
                 }
 
                 // ---- 위로 밀면 보이는 자세한 내용 ----
@@ -667,7 +689,8 @@ fun DashboardScreen(
                 celebrate = celebrate,
                 samples = rollingSamples,
                 goalScore = dailyGoal?.scoreTarget ?: 70,
-                benchmarkTable = benchmarkTable
+                benchmarkTable = benchmarkTable,
+                chartScroll = { chartScroll.floatValue }
             )
             }
 
@@ -904,7 +927,7 @@ private fun ThreeGoalsDashboardCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (rings) Modifier.tapWithoutDrag { showDetailDialog = true } else Modifier.clickable { showDetailDialog = true }),
+            .then(if (rings) Modifier else Modifier.clickable { showDetailDialog = true }),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         shape = DigitsShape.lg
     ) {
@@ -1946,7 +1969,12 @@ internal fun CoreIndexSparklineContent(
     /** true면 24시간을 화면 폭에 맞춰 옆으로 넘기지 않습니다. */
     fitWidth: Boolean = false,
     /** 작게 그릴 때 최고·최저·시간 글자를 뺍니다. */
-    compact: Boolean = false
+    compact: Boolean = false,
+    /**
+     * 옆으로 넘긴 정도(0 = 가장 최근이 오른쪽 끝, 1 = 가장 앞). 주어지면 그래프는 손가락을 받지 않고 이 값대로만 옮겨 그립니다.
+     * 홈은 그림을 위에 겹친 층에서 그리고 손가락은 아래 목록 쪽 자리([homeChartGestures])가 받기 때문입니다.
+     */
+    scrollFraction: (() -> Float)? = null
 ) {
     val tierColor = coreIndexTierColor(currentScore)
     val scrollState = rememberScrollState()
@@ -2006,17 +2034,32 @@ internal fun CoreIndexSparklineContent(
 
         BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
             val viewportWidth = maxWidth
-            val chartWidth = if (fitWidth) viewportWidth else maxOf(viewportWidth, viewportWidth * 2.2f)
+            val chartWidth = if (fitWidth) viewportWidth else maxOf(viewportWidth, viewportWidth * HOME_CHART_WIDTH_RATIO)
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    // 폭에 맞춘 그래프는 넘길 것이 없으니 손가락을 받지 않습니다(위아래 밀기를 목록이 그대로 받게).
-                    .then(if (fitWidth) Modifier else Modifier.horizontalScroll(scrollState))
+                    // 폭에 맞춘 그래프나 밖에서 넘기는 그래프는 손가락을 받지 않습니다(위아래 밀기를 목록이 그대로 받게).
+                    .then(
+                        when {
+                            scrollFraction != null -> Modifier.clipToBounds()
+                            fitWidth -> Modifier
+                            else -> Modifier.horizontalScroll(scrollState)
+                        }
+                    )
             ) {
                 Box(
                     modifier = Modifier
+                        .then(
+                            if (scrollFraction != null) Modifier
+                                .wrapContentWidth(Alignment.Start, unbounded = true)
+                                .graphicsLayer {
+                                    val extra = (chartWidth - viewportWidth).toPx()
+                                    translationX = -extra * (1f - scrollFraction().coerceIn(0f, 1f))
+                                }
+                            else Modifier
+                        )
                         .width(chartWidth)
                         .fillMaxHeight()   // 헤더를 뺀 나머지 높이 = 왼쪽 게이지 열 높이에 맞춤
                 ) {
@@ -4487,6 +4530,7 @@ private fun HomeFirstPage(
     restGainPoints: Int?,
     progress: () -> Float,
     anchors: HomeMorphAnchors,
+    chartScroll: androidx.compose.runtime.MutableFloatState,
     onScoreDetailClick: () -> Unit,
     onTrendDetailClick: () -> Unit,
     goals: @Composable () -> Unit,
@@ -4545,7 +4589,9 @@ private fun HomeFirstPage(
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.tile.copy(alpha = 0.7f),
-                        modifier = Modifier.graphicsLayer { alpha = (1f - progress() * 8f).coerceIn(0f, 1f) }
+                        modifier = Modifier
+                            .graphicsLayer { alpha = (1f - progress() * 8f).coerceIn(0f, 1f) }
+                            .tapWithoutDrag(onClick = onScoreDetailClick)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
@@ -4594,7 +4640,12 @@ private fun HomeFirstPage(
                 .graphicsLayer { alpha = if (anchors.ready) 0f else 1f }
         ) {
             HomeChartCardContent(isEn = isEn, benchmark = benchmarkTable, onDetailClick = onTrendDetailClick) {
-                Spacer(Modifier.fillMaxWidth().weight(1f).homeAnchor(anchors, HomeMorphAnchors.CHART))
+                // 그래프 자리: 옆으로 끌면 넘기고 누르면 통계(그림은 위 층이 같은 넘김 값으로 그림)
+                Spacer(
+                    Modifier.fillMaxWidth().weight(1f)
+                        .homeAnchor(anchors, HomeMorphAnchors.CHART)
+                        .homeChartGestures(chartScroll, onTap = onTrendDetailClick)
+                )
             }
         }
 
@@ -4656,6 +4707,33 @@ private fun HomeChartCardContent(
         chart()
         ChartLegendRow(isEn = isEn, benchmark = benchmark)
     }
+}
+
+/** 홈 최근 24시간 그래프는 화면 폭의 이 배만큼 그려 옆으로 넘겨 봅니다(가장 최근이 오른쪽 끝). */
+private const val HOME_CHART_WIDTH_RATIO = 2.2f
+
+/**
+ * 홈 그래프 자리(처음 화면·머리줄)의 손가락 처리: 옆으로 끌면 [fraction]을 바꿔 그래프를 넘기고,
+ * 위아래 끌기는 목록에 그대로 두며, 움직이지 않고 누르면 [onTap].
+ */
+private fun Modifier.homeChartGestures(
+    fraction: androidx.compose.runtime.MutableFloatState,
+    onTap: () -> Unit
+): Modifier = composed {
+    var widthPx by remember { mutableStateOf(1f) }
+    val state = androidx.compose.foundation.gestures.rememberScrollableState { delta ->
+        val extra = widthPx * (HOME_CHART_WIDTH_RATIO - 1f)
+        if (extra <= 0f) return@rememberScrollableState 0f
+        val old = fraction.floatValue
+        // 손가락을 오른쪽으로 끌면(delta > 0) 더 이전 시간이 보입니다.
+        val new = (old + delta / extra).coerceIn(0f, 1f)
+        fraction.floatValue = new
+        (new - old) * extra
+    }
+    this
+        .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
+        .scrollable(state, androidx.compose.foundation.gestures.Orientation.Horizontal)
+        .tapWithoutDrag(onClick = onTap)
 }
 
 /** 처음 화면에서 게이지·그래프 자리의 위치(첫 화면 기준). 겹친 층이 이 자리에서 머리줄로 옮겨 그립니다. */
@@ -4782,7 +4860,8 @@ private fun HomeMorphLayer(
     celebrate: Boolean,
     samples: List<CoreIndexSampleEntity>,
     goalScore: Int,
-    benchmarkTable: com.digitscore.app.data.benchmark.BenchmarkTable?
+    benchmarkTable: com.digitscore.app.data.benchmark.BenchmarkTable?,
+    chartScroll: () -> Float
 ) {
     val gaugeStart = anchors.gauge ?: return
     val cardStart = anchors.card ?: return
@@ -4845,7 +4924,8 @@ private fun HomeMorphLayer(
                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - (t() - 0.3f) / 0.4f).coerceIn(0f, 1f) }) {
                     CoreIndexSparklineContent(
                         currentScore = score, samples = samples, isEn = isEn, isTrackingLive = isTrackingLive,
-                        modifier = Modifier.fillMaxSize(), goalScore = goalScore, benchmarkCellFor = benchmarkCellFor, fitWidth = true
+                        modifier = Modifier.fillMaxSize(), goalScore = goalScore, benchmarkCellFor = benchmarkCellFor,
+                        scrollFraction = chartScroll
                     )
                 }
             }
@@ -4854,7 +4934,7 @@ private fun HomeMorphLayer(
                     CoreIndexSparklineContent(
                         currentScore = score, samples = samples, isEn = isEn, isTrackingLive = isTrackingLive,
                         modifier = Modifier.fillMaxSize(), goalScore = goalScore, benchmarkCellFor = benchmarkCellFor,
-                        fitWidth = true, compact = true
+                        compact = true, scrollFraction = chartScroll
                     )
                 }
             }
