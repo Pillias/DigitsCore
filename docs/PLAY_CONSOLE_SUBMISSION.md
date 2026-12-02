@@ -10,6 +10,7 @@
 4. `PLAY_RELEASE_CHECKLIST.md`의 네 개 GitHub Secret을 입력합니다.
 5. 태그 빌드의 release AAB를 받은 뒤 `jarsigner -verify -verbose -certs DigitsCore-*.aab`로 서명을 확인합니다.
 6. Play App Signing을 활성화하고 내부 테스트 트랙에 먼저 올립니다.
+7. Play에는 `scripts/play_bundle.sh`가 만든 `DigitsCore-vX.Y.Z-play.aab`를 올립니다. 빌드가 번들 안에 넣는 R8 매핑(압축 3~4MB)을 빼고 같은 업로드 키로 다시 서명한 것으로, 앱 내용과 versionCode는 같습니다(1.1.0부터 원본이 10MB를 넘음). 뺀 매핑 `DigitsCore-vX.Y.Z-mapping.txt`는 Play Console → 최신 버전 및 번들 → 해당 버전 → 다운로드 → ReTrace 매핑 파일에 따로 올립니다. 릴리스 스크립트(`scripts/dev/tasks/release_*.sh`)가 이 단계를 함께 실행합니다.
 
 ## 공개 테스트 (2026-11-06~)
 
