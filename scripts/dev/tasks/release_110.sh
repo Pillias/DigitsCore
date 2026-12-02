@@ -31,6 +31,8 @@ if [ "$STEP" = "build" ]; then
   "$BT/apksigner" verify --print-certs "$OUT/DigitsCore-v${V}-release.apk" | grep -E "SHA-1|Signer #1 certificate DN"
   "$BT/aapt2" dump badging "$OUT/DigitsCore-v${V}-release.apk" | grep -E "^package:|uses-permission: name='android.permission.INTERNET'"
   ls -la "$OUT/DigitsCore-v${V}-release.aab" "$OUT/DigitsCore-v${V}-release.apk"
+  echo "== 6b. Play 업로드용 AAB (매핑을 빼고 다시 서명, 매핑은 따로 .txt)"
+  bash scripts/play_bundle.sh "$OUT/DigitsCore-v${V}-release.aab"
   echo "== 7. 버전 커밋"
   git add version.properties
   git commit -m "release: v${V} (versionCode ${CODE}) - new home, opt-in average comparison${TR:-}"
