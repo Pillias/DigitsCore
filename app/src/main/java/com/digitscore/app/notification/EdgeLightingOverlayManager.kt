@@ -59,6 +59,12 @@ object EdgeLightingOverlayManager {
         return prefs.getBoolean(KEY_ENABLED, true)
     }
 
+    /** 사용자가 직접 켠 경우만 true. 기본값으로 켜져 있는 것은 포함하지 않습니다(알림함 '확인할 것'용). */
+    fun isTurnedOnByUser(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.contains(KEY_ENABLED) && prefs.getBoolean(KEY_ENABLED, false)
+    }
+
     /**
      * 화면 신호등 알림 활성화 설정을 저장합니다.
      * 만약 false로 설정되면 현재 표시 중인 오버레이를 즉시 닫습니다.
@@ -127,6 +133,16 @@ object EdgeLightingOverlayManager {
         }
         if (!isPreview && !isEnabled(appContext)) {
             return
+        }
+        if (!isPreview) {
+            // 화면 신호등은 잠깐 켜졌다 사라지므로 알림함에 하루 한 줄로 남깁니다.
+            val isEn = com.digitscore.app.i18n.AppLocale.isEnglish(appContext)
+            com.digitscore.app.data.inbox.InboxStore.record(
+                appContext,
+                com.digitscore.app.data.inbox.InboxKind.SIGNAL,
+                title = if (isEn) "Screen traffic light" else "화면 신호등",
+                body = labelText?.removePrefix("●")?.trim().orEmpty()
+            )
         }
 
         mainHandler.post {

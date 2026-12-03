@@ -28,6 +28,20 @@ class DatabaseCategoryMigrationTest {
     }
 
     @Test
+    fun migration20To21KeepsCheckpointAndAddsEmptyInbox() {
+        helper.createDatabase(databaseName, 20).apply {
+            execSQL("INSERT INTO cumulative_score_state(id,payload) VALUES (1,'checkpoint-preserved')")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(databaseName, 21, true, DigitsDatabase.MIGRATION_20_21)
+        db.query("SELECT payload FROM cumulative_score_state").use {
+            assertEquals(true, it.moveToFirst()); assertEquals("checkpoint-preserved", it.getString(0))
+        }
+        db.query("SELECT count(*) FROM inbox_items").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+        db.close()
+    }
+
+    @Test
     fun migration18To19KeepsCheckpointAndCreatesHourlyArchive() {
         helper.createDatabase(databaseName, 18).apply {
             execSQL("INSERT INTO cumulative_score_state(id,payload) VALUES (1,'checkpoint-preserved')")

@@ -114,6 +114,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // 앱을 열었으면 지난 안내 알림은 본 것으로 치웁니다(내용은 앱 알림함에 남음). 아이콘 배지도 함께 사라집니다.
+        com.digitscore.app.notification.ScoreNotificationManager.clearSeenNotifications(this)
+    }
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocale.wrap(newBase))
     }

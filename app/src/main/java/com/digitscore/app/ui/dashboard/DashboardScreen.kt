@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.ui.graphics.graphicsLayer
@@ -239,12 +240,27 @@ fun DashboardScreen(
         kotlinx.coroutines.delay(1_500L)
         if (briefingShownThisRun || showMorningDialog) return@LaunchedEffect
         val version = com.digitscore.app.BuildConfig.VERSION_NAME
-        // 업데이트 소식은 팝업으로 띄우지 않습니다(설정 > 업데이트 기록과 스토어 출시 노트에서 봅니다).
+        // 업데이트 소식은 팝업으로 띄우지 않고 알림함에 한 줄 남깁니다(설정 > 업데이트 기록에도 있음).
         if (com.digitscore.app.data.release.WhatsNewStore.shouldShow(context, version)) {
             com.digitscore.app.data.release.WhatsNewStore.markSeen(context, version)
+            val english = com.digitscore.app.i18n.AppLocale.isEnglish(context)
+            val note = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.digitscore.app.data.release.ReleaseNotes.find(context, english, version)
+            }
+            if (note != null && !note.quiet) {
+                com.digitscore.app.data.inbox.InboxStore.record(
+                    context,
+                    com.digitscore.app.data.inbox.InboxKind.UPDATE,
+                    title = if (english) "Updated to v$version" else "v$version 업데이트",
+                    body = note.summary.replace("**", ""),
+                    key = version
+                )
+            }
         }
     }
     var showEditGoalsFromTopBar by remember { mutableStateOf(false) }
+    var showInbox by remember { mutableStateOf(false) }
+    val inboxState = com.digitscore.app.ui.inbox.rememberInboxState()
 
     // 외부 Intent(첫 잠금 해제 / 헤드업 탭)로부터 강제 호출 시 즉시 팝업 트리거
     LaunchedEffect(forceShowMorningBriefing) {
@@ -380,6 +396,17 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(0.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        com.digitscore.app.ui.components.LabeledTopAction(
+                            icon = Icons.Rounded.Notifications,
+                            label = if (isEn) "Inbox" else "알림",
+                            contentDescription = if (isEn) {
+                                if (inboxState.hasNews) "Inbox, new" else "Inbox"
+                            } else {
+                                if (inboxState.hasNews) "알림함, 새 소식 있음" else "알림함"
+                            },
+                            onClick = { showInbox = true },
+                            dot = inboxState.hasNews
+                        )
                         com.digitscore.app.ui.components.LabeledTopAction(
                             icon = Icons.AutoMirrored.Rounded.TrendingUp,
                             label = if (isEn) "Stats" else "통계",
@@ -817,6 +844,20 @@ fun DashboardScreen(
                 }
             )
         }
+    }
+    if (showInbox) {
+        com.digitscore.app.ui.inbox.InboxDialog(
+            issues = inboxState.issues,
+            onDismiss = { showInbox = false },
+            onOpenWeeklyReport = {
+                showInbox = false
+                context.startActivity(
+                    android.content.Intent(context, com.digitscore.app.ui.MainActivity::class.java)
+                        .putExtra(com.digitscore.app.ui.MainActivity.EXTRA_SHOW_WEEKLY_REPORT, true)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                )
+            }
+        )
     }
     if (showHistoryFromWhatsNew) {
         com.digitscore.app.ui.settings.UpdateHistoryDialog(onDismiss = { showHistoryFromWhatsNew = false })
