@@ -41,8 +41,8 @@
 
 ### 2.1. 잘된 점 (긍정적 평가)
 1. **앱 아이콘 ↔ 앱 내 메인 게이지(`CoreIndexGauge.kt`)의 완전한 시각 통일**:
-   - 이전에는 앱 아이콘에만 도룡뇽이 있고 앱 안의 `CoreIndexGauge`는 단순 기하학적 원호여서 안팎의 인상이 달랐으나, 이제 `drawSalamanderGauge`와 `rememberGaugeHeads`를 통해 대시보드 게이지에서도 도룡뇽이 빨간 링을 먹는 모습이 그대로 살아났습니다.
-   - (참고) 점수 숫자와 단계 글씨가 게이지 아래(`Column`)에 있는 배치는 이전 버전부터 그대로이며 이번 변경 사항은 아닙니다. 머리 그림은 아이콘 4종의 머리를 그대로 잘라 씁니다(`res/drawable-nodpi/gauge_head_*.png`).
+   - 이전에는 앱 아이콘에만 도룡뇽이 있고 앱 안의 `CoreIndexGauge`는 단순 기하학적 원호여서 안팎의 인상이 달랐으나, 이제 `drawSalamanderGauge`를 통해 대시보드 게이지에서도 도룡뇽이 빨간 링을 먹는 모습이 그대로 살아났습니다.
+   - (참고) 점수 숫자와 단계 글씨가 게이지 아래(`Column`)에 있는 배치는 이전 버전부터 그대로이며 이번 변경 사항은 아닙니다. 머리 그림은 아이콘 4종의 머리를 곡선(벡터)으로 다시 그린 것입니다(`SalamanderHeadArt.kt`). 먹이는 둥근 네모 앱 타일 모양입니다.
 2. **성장 단계 아이콘의 빌드 파이프라인화 (`SalamanderStageIcon.kt`)**:
    - `scripts/art/gen_salamander_stages.py → svg_to_vector.py`를 통해 `res/drawable/ic_salamander_stage1~4.xml` 벡터 드로어블로 생성·관리하도록 구조화하여, 런타임 드로잉 부하 없이 모든 해상도에서 일관된 품질을 보장합니다.
    - 특히 4단계("다 자라 꼬리로 원을 감음")가 대시보드 메인 코어 게이지의 원형 도룡뇽과 자연스럽게 프리퀄→완전체 서사로 이어지는 점이 매우 설득력 있습니다.
@@ -72,7 +72,7 @@
 | :--- | :--- | :--- |
 | 앱 아이콘 4종 | `res/drawable/ic_launcher_foreground*.png` | 원본 + 등줄기 선: `scripts/art/icon_stripe_overlay.py` |
 | 원래 아이콘 백업 | `store_assets/icon_original_v0940/` | 되돌리는 방법은 같은 폴더 README |
-| 게이지 머리 4종 | `res/drawable-nodpi/gauge_head_*.png` | 원래 아이콘에서 잘라 냄: `scripts/art/gauge_heads.py` |
+| 게이지 머리 4종 | `ui/components/SalamanderHeadArt.kt` (벡터, 자동 생성) | 원래 아이콘을 따라 그린 곡선: `scripts/art/gauge_heads_vector.py` (skia-python) |
 | 지수 게이지 | `ui/components/SalamanderGauge.kt`, `CoreIndexGauge.kt`, 색 `ui/theme/SalamanderColors.kt` | 코드 (위젯용 그림은 `SalamanderGaugeBitmap`) |
 | 성장 1~4단계 | `res/drawable/ic_salamander_stage1~4.xml` | `scripts/art/gen_salamander_stages.py` → `svg_to_vector.py` (원본 SVG `store_assets/coryong/v3/`) |
 | 위젯 4종 | `widget/ScoreWidget.kt`, `res/xml/score_widget*_info.xml` | 1x1 점수 · 2x1 게이지·점수·단계 · 2x2 + 할 일 · 4x2 + 오늘의 목표 |

@@ -65,9 +65,8 @@ fun CoreIndexGauge(
         verticalArrangement = Arrangement.Center
     ) {
         // 앱 아이콘과 같은 도룡뇽 게이지: 몸이 지수만큼 링을 덮고, 아이콘의 머리 그림이 남은 빨간 링을 먹습니다.
-        val heads = rememberGaugeHeads()
         Canvas(modifier = Modifier.size(iconSize)) {
-            drawSalamanderGauge(animatedScore, com.digitscore.app.model.ScoreTier.fromScore(normalizedScore.coerceAtLeast(1)), heads)
+            drawSalamanderGauge(animatedScore, com.digitscore.app.model.ScoreTier.fromScore(normalizedScore.coerceAtLeast(1)))
         }
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -118,7 +117,6 @@ fun CoreIndexGaugeLarge(
         if (celebrate) anim.snapTo(0f)
         anim.animateTo(normalizedScore.toFloat(), tween(durationMillis = if (celebrate) 1400 else 700))
     }
-    val heads = rememberGaugeHeads()
     val density = androidx.compose.ui.platform.LocalDensity.current
     // 아이콘 좌표 단위(링 지름 171 = 236 중) → dp
     val unit = size.value / 236f
@@ -132,7 +130,7 @@ fun CoreIndexGaugeLarge(
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(size)) {
-            drawSalamanderGauge(anim.value, com.digitscore.app.model.ScoreTier.fromScore(normalizedScore.coerceAtLeast(1)), heads)
+            drawSalamanderGauge(anim.value, com.digitscore.app.model.ScoreTier.fromScore(normalizedScore.coerceAtLeast(1)))
         }
         // 링 중심은 캔버스 가운데보다 8단위 아래, 가운데 막대 끝은 중심 위 40단위. 숫자는 그 아래 칸 가운데.
         Column(
