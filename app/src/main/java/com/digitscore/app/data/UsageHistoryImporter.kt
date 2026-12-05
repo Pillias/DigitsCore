@@ -23,11 +23,32 @@ object UsageHistoryImporter {
     private const val KEY_AUTO_IMPORTED = "auto_imported"
     const val KEY_FIRST_TRACKING_STARTED = "first_tracking_started"
     const val KEY_IMPORTED_DATES = "imported_dates"
+    private const val KEY_FIRST_TRACKING_STARTED_AT = "first_tracking_started_at"
+    /** 처음 시작 후 목표 알림을 쉬는 시간: 첫 계산과 기록 가져오기가 끝나기에 충분한 10분 */
+    internal const val QUIET_START_MILLIS = 10 * 60 * 1_000L
 
-    fun markFirstTrackingStarted(context: Context) {
+    fun markFirstTrackingStarted(context: Context, nowMillis: Long = System.currentTimeMillis()) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putBoolean(KEY_FIRST_TRACKING_STARTED, true).apply()
+        if (prefs.getBoolean(KEY_FIRST_TRACKING_STARTED, false)) return
+        // 처음 시작한 시각은 처음 한 번만 남깁니다(이미 쓰던 사용자는 남기지 않음).
+        prefs.edit()
+            .putBoolean(KEY_FIRST_TRACKING_STARTED, true)
+            .putLong(KEY_FIRST_TRACKING_STARTED_AT, nowMillis)
+            .apply()
     }
+
+    /**
+     * 처음 측정을 시작한 직후인지. 이때는 설치 전 오늘 사용(가져온 기록)이 한꺼번에 들어와 목표가 이미 80%·한도를
+     * 넘은 것처럼 보이므로, 목표 알림을 보내지 않고 보낸 것으로만 표시합니다.
+     */
+    fun isJustStarted(context: Context, nowMillis: Long = System.currentTimeMillis()): Boolean {
+        val startedAt = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getLong(KEY_FIRST_TRACKING_STARTED_AT, 0L)
+        return isWithinQuietStart(startedAt, nowMillis)
+    }
+
+    internal fun isWithinQuietStart(startedAtMillis: Long, nowMillis: Long): Boolean =
+        startedAtMillis > 0L && nowMillis >= startedAtMillis && nowMillis - startedAtMillis < QUIET_START_MILLIS
 
     fun isFirstTrackingStarted(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
