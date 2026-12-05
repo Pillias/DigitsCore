@@ -848,6 +848,7 @@ fun DashboardScreen(
     if (showInbox) {
         com.digitscore.app.ui.inbox.InboxDialog(
             issues = inboxState.issues,
+            suggestions = inboxState.suggestions,
             onDismiss = { showInbox = false },
             onOpenWeeklyReport = {
                 showInbox = false

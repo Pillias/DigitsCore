@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Traffic
@@ -57,6 +58,7 @@ import com.digitscore.app.data.entity.InboxItemEntity
 import com.digitscore.app.data.inbox.InboxIssue
 import com.digitscore.app.data.inbox.InboxKind
 import com.digitscore.app.data.inbox.InboxStore
+import com.digitscore.app.data.inbox.InboxSuggestion
 import com.digitscore.app.i18n.AppLocale
 import com.digitscore.app.ui.components.MoreLink
 import com.digitscore.app.ui.theme.DigitsShape
@@ -76,6 +78,7 @@ import java.util.Locale
 @Composable
 fun InboxDialog(
     issues: List<InboxIssue>,
+    suggestions: List<InboxSuggestion>,
     onDismiss: () -> Unit,
     onOpenWeeklyReport: () -> Unit
 ) {
@@ -84,7 +87,12 @@ fun InboxDialog(
     val items by remember { DigitsDatabase.getInstance(context).inboxDao().observeAll() }
         .collectAsState(initial = null)
     var showHistory by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { InboxStore.markOpened(context) }
+    var joinSuggestion by remember { mutableStateOf<InboxSuggestion?>(null) }
+    LaunchedEffect(Unit) {
+        // 본 적 있음을 먼저 저장해야, 열린 시각이 바뀔 때 새 소식 점이 함께 꺼집니다.
+        InboxStore.markSuggestionsSeen(context, suggestions)
+        InboxStore.markOpened(context)
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -121,6 +129,12 @@ fun InboxDialog(
                 if (issues.isNotEmpty()) {
                     item(key = "issues-title") { SectionTitle(if (english) "Needs a look" else "확인할 것") }
                     items(issues, key = { "issue-${it.name}" }) { issue -> IssueRow(issue, english) }
+                }
+                if (suggestions.isNotEmpty()) {
+                    item(key = "suggestions-title") { SectionTitle(if (english) "Worth a try" else "써 볼 만한 기능") }
+                    items(suggestions, key = { "suggestion-${it.name}" }) { s ->
+                        SuggestionRow(s, english) { joinSuggestion = s }
+                    }
                 }
                 if (list != null && list.isEmpty()) {
                     item(key = "empty") {
@@ -160,6 +174,18 @@ fun InboxDialog(
                 }
             }
         }
+    }
+    when (joinSuggestion) {
+        InboxSuggestion.BENCHMARK -> com.digitscore.app.ui.settings.BenchmarkJoinDialog(
+            isEn = english,
+            onDismiss = { joinSuggestion = null },
+            onJoin = { profile ->
+                com.digitscore.app.data.benchmark.BenchmarkStore.join(context, profile, LocalDate.now(), System.currentTimeMillis())
+                com.digitscore.app.service.BenchmarkJobService.runSoon(context)
+                joinSuggestion = null
+            }
+        )
+        null -> Unit
     }
     if (showHistory) {
         com.digitscore.app.ui.settings.UpdateHistoryDialog(onDismiss = { showHistory = false })
@@ -203,6 +229,33 @@ private fun IssueRow(issue: InboxIssue, english: Boolean) {
         }
         TextButton(onClick = { openIssueSettings(context, issue) }) {
             Text(if (english) "Fix" else "켜기", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
+        }
+    }
+}
+
+@Composable
+private fun SuggestionRow(suggestion: InboxSuggestion, english: Boolean, onAction: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.tile, DigitsShape.md)
+            .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.Rounded.Groups, contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(suggestion.title(english), fontSize = DigitsTextSize.bodyLarge, fontWeight = FontWeight.Bold)
+            Text(
+                suggestion.body(english), fontSize = DigitsTextSize.label,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        TextButton(onClick = onAction) {
+            Text(suggestion.action(english), fontWeight = FontWeight.Bold)
         }
     }
 }

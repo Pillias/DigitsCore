@@ -19,11 +19,17 @@ class FeatureInvitePlanTest {
     }
 
     @Test
-    fun signalFromNextDayBenchmarkFromDayThree() {
+    fun signalFromNextDayBenchmarkFromDaySeven() {
         assertEquals(Invite.SIGNAL_LIGHT, next(1))
         assertNull(next(1, signal = false))
-        assertNull(next(2, signal = false))
-        assertEquals(Invite.BENCHMARK, next(3, signal = false))
+        assertNull(next(6, signal = false))
+        assertEquals(Invite.BENCHMARK, next(7, signal = false))
+    }
+
+    @Test
+    fun benchmarkPopupOnlyOnce() {
+        val state = FeatureInvitePlan.afterShown(State(), Invite.BENCHMARK, install.plusDays(7), accepted = false)
+        assertNull(next(30, state, signal = false))
     }
 
     @Test
@@ -31,7 +37,8 @@ class FeatureInvitePlanTest {
         val today = install.plusDays(3)
         val after = FeatureInvitePlan.afterShown(State(), Invite.SIGNAL_LIGHT, today, accepted = true)
         assertNull(FeatureInvitePlan.next(today, install, after, true, true))
-        assertEquals(Invite.BENCHMARK, FeatureInvitePlan.next(today.plusDays(1), install, after, true, true))
+        assertNull(FeatureInvitePlan.next(today.plusDays(1), install, after, true, true))
+        assertEquals(Invite.BENCHMARK, FeatureInvitePlan.next(install.plusDays(7), install, after, true, true))
     }
 
     @Test
@@ -46,7 +53,7 @@ class FeatureInvitePlanTest {
 
     @Test
     fun acceptedIsNeverAskedAgain() {
-        val state = FeatureInvitePlan.afterShown(State(), Invite.BENCHMARK, install.plusDays(3), accepted = true)
+        val state = FeatureInvitePlan.afterShown(State(), Invite.BENCHMARK, install.plusDays(7), accepted = true)
         assertNull(next(20, state, signal = false))
     }
 
