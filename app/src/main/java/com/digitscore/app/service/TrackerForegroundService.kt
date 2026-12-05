@@ -967,7 +967,10 @@ class TrackerForegroundService : Service() {
 
 
                     // 80% 마일스톤 도달 시 목표별 1회성 알림 코칭 (앱 사용량 / 잠금 해제 각각)
-                    val notificationsOn = settings?.isNotificationEnabled != false
+                    // 처음 시작한 직후에는 설치 전 오늘 사용이 한꺼번에 들어와 이미 넘은 것처럼 보이므로 알리지 않고
+                    // 보낸 것으로만 표시합니다(첫 화면에서 상시 알림 옆에 목표 알림이 하나 더 뜨던 문제).
+                    val quietStart = com.digitscore.app.data.UsageHistoryImporter.isJustStarted(applicationContext)
+                    val notificationsOn = settings?.isNotificationEnabled != false && !quietStart
                     val isAppAt80 = currentGoal.targetPackageName != null && updatedGoal.appProgressRatio >= 0.8f
                     val isUnlockAt80 = updatedGoal.unlockProgressRatio >= 0.8f
                     val notifyApp80 = notificationsOn && isAppAt80 && !updatedGoal.notifiedMilestone80
@@ -992,18 +995,18 @@ class TrackerForegroundService : Service() {
                     }
 
                     val finalGoal = updatedGoal.copy(
-                        notifiedMilestone80 = updatedGoal.notifiedMilestone80 || notifyApp80,
-                        notifiedUnlockMilestone80 = updatedGoal.notifiedUnlockMilestone80 || notifyUnlock80,
-                        notifiedLimitReached = updatedGoal.notifiedLimitReached || notifyAppLimit100
+                        notifiedMilestone80 = updatedGoal.notifiedMilestone80 || notifyApp80 || (quietStart && isAppAt80),
+                        notifiedUnlockMilestone80 = updatedGoal.notifiedUnlockMilestone80 || notifyUnlock80 || (quietStart && isUnlockAt80),
+                        notifiedLimitReached = updatedGoal.notifiedLimitReached || notifyAppLimit100 || (quietStart && isAppAt100)
                     )
                     com.digitscore.app.data.DailyGoalStore.updateProgress(
                         applicationContext,
                         currentScore = finalGoal.currentScore,
                         currentAppMins = finalGoal.currentAppUsageMinutes,
                         currentUnlock = finalGoal.currentUnlockCount,
-                        notifiedMilestone80 = if (notifyApp80) true else null,
-                        notifiedUnlockMilestone80 = if (notifyUnlock80) true else null,
-                        notifiedLimitReached = if (notifyAppLimit100) true else null
+                        notifiedMilestone80 = if (finalGoal.notifiedMilestone80 && !updatedGoal.notifiedMilestone80) true else null,
+                        notifiedUnlockMilestone80 = if (finalGoal.notifiedUnlockMilestone80 && !updatedGoal.notifiedUnlockMilestone80) true else null,
+                        notifiedLimitReached = if (finalGoal.notifiedLimitReached && !updatedGoal.notifiedLimitReached) true else null
                     )
                     ScoreRepository.updateDailyGoal(finalGoal)
                     activeGoal = finalGoal

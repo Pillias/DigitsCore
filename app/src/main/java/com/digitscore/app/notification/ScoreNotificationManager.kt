@@ -80,7 +80,7 @@ object ScoreNotificationManager {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, GOAL_CHANNEL_ID)
-            .setSmallIcon(DynamicIconGenerator.createScoreIconCompat(context, 75, StatusIconStyle.SCORE_PROPORTION))
+            .setSmallIcon(R.drawable.ic_stat_warning)
             .setContentTitle(if (isEn) "Core Index paused" else "코어 지수 측정이 멈췄습니다")
             .setContentText(
                 when (reason) {
@@ -208,11 +208,10 @@ object ScoreNotificationManager {
         }
 
         val currentScore = report.avgScore?.toInt() ?: 80
-        val iconCompat = DynamicIconGenerator.createScoreIconCompat(context, currentScore, StatusIconStyle.SCORE_TIER)
         val iconColor = DynamicIconGenerator.statusIconScoreColor(context, currentScore)
 
         val notification = NotificationCompat.Builder(context, WEEKLY_REPORT_CHANNEL_ID)
-            .setSmallIcon(iconCompat)
+            .setSmallIcon(R.drawable.ic_stat_report)
             .setColor(iconColor)
             .setContentTitle(strings.getString(R.string.weekly_report_notification_title))
             .setContentText(desc)
@@ -269,11 +268,10 @@ object ScoreNotificationManager {
         }
 
         val currentScore = goal.currentScore
-        val iconCompat = DynamicIconGenerator.createScoreIconCompat(context, currentScore, statusIconStyle)
         val iconColor = DynamicIconGenerator.statusIconScoreColor(context, currentScore)
 
         val notification = NotificationCompat.Builder(context, GOAL_CHANNEL_ID)
-            .setSmallIcon(iconCompat)
+            .setSmallIcon(R.drawable.ic_stat_goal)
             .setColor(iconColor)
             .setContentTitle(title)
             .setContentText(content)
@@ -344,11 +342,10 @@ object ScoreNotificationManager {
         val content = strings.getString(R.string.goal_limit_reached_content, appName, goal.appLimitMinutes)
 
         val currentScore = goal.currentScore
-        val iconCompat = DynamicIconGenerator.createScoreIconCompat(context, currentScore, StatusIconStyle.SCORE_TIER)
         val iconColor = DynamicIconGenerator.statusIconScoreColor(context, currentScore)
 
         val builder = NotificationCompat.Builder(context, GOAL_CHANNEL_ID)
-            .setSmallIcon(iconCompat)
+            .setSmallIcon(R.drawable.ic_stat_limit)
             .setColor(iconColor)
             .setContentTitle(title)
             .setContentText(content)
@@ -390,7 +387,6 @@ object ScoreNotificationManager {
         )
 
         val currentScore = ScoreRepository.rollingScoreDetail.value?.finalScore ?: 80
-        val iconCompat = DynamicIconGenerator.createScoreIconCompat(context, currentScore, StatusIconStyle.SCORE_TIER)
         val iconColor = DynamicIconGenerator.statusIconScoreColor(context, currentScore)
 
         val title = strings.getString(R.string.morning_briefing_prompt_title)
@@ -398,7 +394,7 @@ object ScoreNotificationManager {
         val actionText = strings.getString(R.string.morning_briefing_prompt_action)
 
         val notification = NotificationCompat.Builder(context, WAKE_PROMPT_CHANNEL_ID)
-            .setSmallIcon(iconCompat)
+            .setSmallIcon(R.drawable.ic_stat_morning)
             .setColor(iconColor)
             .setContentTitle(title)
             .setContentText(content)
@@ -459,10 +455,9 @@ object ScoreNotificationManager {
             strings.getString(R.string.rapid_alert_recovery, it)
         }
         val expanded = listOfNotNull(body, recovery).joinToString("\n")
-        val iconCompat = DynamicIconGenerator.createScoreIconCompat(context, score, statusIconStyle)
         val iconColor = DynamicIconGenerator.statusIconScoreColor(context, score)
         val notification = NotificationCompat.Builder(context, SOFT_GUIDANCE_CHANNEL_ID)
-            .setSmallIcon(iconCompat)
+            .setSmallIcon(R.drawable.ic_stat_guidance)
             .setColor(iconColor)
             .setContentTitle(strings.getString(R.string.rapid_alert_title, score))
             .setContentText(body)
