@@ -85,9 +85,22 @@ object InboxStore {
         openedAt.value = now
     }
 
-    /** 새 소식 점: 마지막으로 알림함을 연 뒤에 생긴 기록이 있거나, 지금 고칠 일이 있을 때 */
-    fun hasNews(latestAt: Long?, openedAt: Long?, hasIssues: Boolean): Boolean =
-        hasIssues || (latestAt != null && latestAt > (openedAt ?: 0L))
+    /** 새 소식 점: 마지막으로 알림함을 연 뒤에 생긴 기록, 지금 고칠 일, 아직 본 적 없는 기능 안내가 있을 때 */
+    fun hasNews(latestAt: Long?, openedAt: Long?, hasIssues: Boolean, hasUnseenSuggestion: Boolean = false): Boolean =
+        hasIssues || hasUnseenSuggestion || (latestAt != null && latestAt > (openedAt ?: 0L))
+
+    private fun seenKey(s: InboxSuggestion) = "suggestion_seen_${s.name}"
+
+    /** 알림함에서 이 기능 안내를 본 적이 있는지. 첫 화면 팝업도 이 값을 보고 건너뜁니다. */
+    fun suggestionSeen(context: Context, s: InboxSuggestion): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(seenKey(s), false)
+
+    fun markSuggestionsSeen(context: Context, shown: Collection<InboxSuggestion>) {
+        if (shown.isEmpty()) return
+        val e = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        shown.forEach { e.putBoolean(seenKey(it), true) }
+        e.apply()
+    }
 
     suspend fun clearAll(context: Context) {
         DigitsDatabase.getInstance(context.applicationContext).inboxDao().deleteAll()

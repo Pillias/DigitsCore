@@ -17,9 +17,16 @@ import com.digitscore.app.data.DigitsDatabase
 import com.digitscore.app.data.UsageStatsHelper
 import com.digitscore.app.data.inbox.InboxIssue
 import com.digitscore.app.data.inbox.InboxStore
+import com.digitscore.app.data.inbox.InboxSuggestion
+import com.digitscore.app.data.benchmark.BenchmarkStore
+import com.digitscore.app.data.benchmark.BenchmarkSync
 import com.digitscore.app.notification.EdgeLightingOverlayManager
 
-data class InboxState(val issues: List<InboxIssue>, val hasNews: Boolean)
+data class InboxState(
+    val issues: List<InboxIssue>,
+    val suggestions: List<InboxSuggestion>,
+    val hasNews: Boolean
+)
 
 /**
  * 홈 '알림' 버튼의 점과 알림함 위쪽 '확인할 것'.
@@ -50,5 +57,9 @@ fun rememberInboxState(): InboxState {
             canDrawOverlays = Settings.canDrawOverlays(context)
         )
     }
-    return InboxState(issues, InboxStore.hasNews(latestAt, openedAt, issues.isNotEmpty()))
+    val benchmarkJoined by remember { BenchmarkStore.enabledState(context) }.collectAsState()
+    val suggestions = InboxSuggestion.resolve(BenchmarkSync.isAvailable, benchmarkJoined)
+    // openedAt이 바뀌면(알림함을 열면) 본 적 있음이 저장된 뒤라 다시 읽어 점을 끕니다.
+    val unseen = remember(suggestions, openedAt) { suggestions.any { !InboxStore.suggestionSeen(context, it) } }
+    return InboxState(issues, suggestions, InboxStore.hasNews(latestAt, openedAt, issues.isNotEmpty(), unseen))
 }

@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import com.digitscore.app.data.benchmark.BenchmarkStore
 import com.digitscore.app.data.benchmark.BenchmarkSync
+import com.digitscore.app.data.inbox.InboxStore
+import com.digitscore.app.data.inbox.InboxSuggestion
 import com.digitscore.app.i18n.AppLocale
 import com.digitscore.app.notification.EdgeLightingOverlayManager
 import com.digitscore.app.service.BenchmarkJobService
@@ -30,22 +32,25 @@ import java.time.ZoneId
  *
  * - 화면 신호등: 기능은 기본 켜짐이지만 '다른 앱 위에 표시' 권한은 사용자가 시스템 설정에서 직접 허용해야 합니다.
  *   설치 다음 날부터, 권한이 없을 때 권합니다.
- * - 다른 사용자 평균: 서버 주소가 있는 빌드에서, 설치 3일째부터 참여하지 않은 사람에게 권합니다.
+ * - 다른 사용자 평균: 첫날부터 알림함 '써 볼 만한 기능'에 조용히 두고, 팝업은 알림함에서 그 안내를 보지 못한 사람에게만
+ *   설치 7일째에 한 번 띄웁니다(서버 주소가 있는 빌드, 참여하지 않았을 때).
  *
- * 하루에 하나만, 같은 안내는 최대 [MAX_SHOWS]번(나중에를 누르면 며칠 뒤 한 번 더). 켜거나 참여하면 다시 묻지 않습니다.
+ * 하루에 하나만. 화면 신호등은 최대 [MAX_SHOWS]번(나중에를 누르면 며칠 뒤 한 번 더), 다른 사용자 평균은
+ * [BENCHMARK_MAX_SHOWS]번. 켜거나 참여하면 다시 묻지 않습니다.
  */
 object FeatureInvitePlan {
     enum class Invite { SIGNAL_LIGHT, BENCHMARK }
 
     const val MAX_SHOWS = 2
     const val SIGNAL_AFTER_DAYS = 1L
-    const val BENCHMARK_AFTER_DAYS = 3L
+    const val BENCHMARK_MAX_SHOWS = 1
+    const val BENCHMARK_AFTER_DAYS = 7L
     const val SIGNAL_SNOOZE_DAYS = 3L
     const val BENCHMARK_SNOOZE_DAYS = 7L
 
     data class Slot(val shows: Int = 0, val snoozeUntil: LocalDate? = null, val done: Boolean = false) {
-        fun ready(today: LocalDate): Boolean =
-            !done && shows < MAX_SHOWS && (snoozeUntil == null || !today.isBefore(snoozeUntil))
+        fun ready(today: LocalDate, maxShows: Int = MAX_SHOWS): Boolean =
+            !done && shows < maxShows && (snoozeUntil == null || !today.isBefore(snoozeUntil))
     }
 
     data class State(
@@ -65,7 +70,7 @@ object FeatureInvitePlan {
         val days = java.time.temporal.ChronoUnit.DAYS.between(installDate, today)
         return when {
             signalNeeded && days >= SIGNAL_AFTER_DAYS && state.signal.ready(today) -> Invite.SIGNAL_LIGHT
-            benchmarkNeeded && days >= BENCHMARK_AFTER_DAYS && state.benchmark.ready(today) -> Invite.BENCHMARK
+            benchmarkNeeded && days >= BENCHMARK_AFTER_DAYS && state.benchmark.ready(today, BENCHMARK_MAX_SHOWS) -> Invite.BENCHMARK
             else -> null
         }
     }
@@ -144,7 +149,9 @@ fun FeatureInviteNotice(enabled: Boolean) {
             installDate = FeatureInviteStore.installDate(context, zone),
             state = FeatureInviteStore.load(context),
             signalNeeded = EdgeLightingOverlayManager.isEnabled(context) && !Settings.canDrawOverlays(context),
-            benchmarkNeeded = BenchmarkSync.isAvailable && !BenchmarkStore.isEnabled(context)
+            // 알림함에서 이미 봤다면 팝업으로 다시 묻지 않습니다.
+            benchmarkNeeded = BenchmarkSync.isAvailable && !BenchmarkStore.isEnabled(context) &&
+                !InboxStore.suggestionSeen(context, InboxSuggestion.BENCHMARK)
         )
     }
 

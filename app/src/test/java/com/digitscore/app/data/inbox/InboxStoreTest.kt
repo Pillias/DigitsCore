@@ -33,6 +33,7 @@ class InboxStoreTest {
         assertTrue(InboxStore.hasNews(latestAt = 200L, openedAt = 100L, hasIssues = false))
         assertFalse(InboxStore.hasNews(latestAt = 100L, openedAt = 200L, hasIssues = false))
         assertTrue(InboxStore.hasNews(latestAt = 100L, openedAt = 200L, hasIssues = true))
+        assertTrue(InboxStore.hasNews(latestAt = 100L, openedAt = 200L, hasIssues = false, hasUnseenSuggestion = true))
     }
 
     @Test
