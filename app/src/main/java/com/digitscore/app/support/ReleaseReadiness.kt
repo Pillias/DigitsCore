@@ -20,10 +20,10 @@ object ReleaseReadiness {
         ReleaseReadinessItem("2", "UsageEvents 증분 처리", "프로세스 시작 시 상태를 한 번 복원한 뒤 마지막 커서 이후 이벤트만 조회합니다.", ReadinessStatus.COMPLETE),
         ReleaseReadinessItem("3", "Samsung·Pixel·Xiaomi 장기 측정", "기기별 2~4주 실측은 실제 기기와 측정 담당자가 필요합니다.", ReadinessStatus.EXTERNAL_VALIDATION),
         ReleaseReadinessItem("4", "정확도와 배터리 수치화", "포착률·조회시간·CPU 진단은 준비됐습니다. 장기 기기 시험에서 시간 오차와 배터리 값을 채워야 합니다.", ReadinessStatus.READY_TO_VALIDATE),
-        ReleaseReadinessItem("5", "업로드 키와 서명 AAB", "서명 자동화는 준비됐지만 업로드 키 생성·보관 및 GitHub Secrets 입력이 필요합니다.", ReadinessStatus.OWNER_ACTION),
-        ReleaseReadinessItem("6", "개인정보·지원·Data Safety", "개인정보처리방침 초안과 Data Safety 답안은 준비됐습니다. 개발자명·지원 이메일·공개 URL 확정이 필요합니다.", ReadinessStatus.OWNER_ACTION),
-        ReleaseReadinessItem("7", "FGS 설명과 시연 영상", "제출 설명과 촬영 순서는 준비됐습니다. 실기기 화면 녹화와 Play Console 제출이 남았습니다.", ReadinessStatus.READY_TO_VALIDATE),
-        ReleaseReadinessItem("8", "Android Vitals 감시", "내부 테스트 업로드 뒤 Play Console에서 Crash·ANR·wake lock을 실제 감시해야 합니다.", ReadinessStatus.EXTERNAL_VALIDATION),
+        ReleaseReadinessItem("5", "업로드 키와 서명 AAB", "업로드 키로 서명한 AAB로 Play에 출시하고 있습니다. 태그 자동 게시에 쓸 GitHub Secrets 입력이 남았습니다.", ReadinessStatus.OWNER_ACTION),
+        ReleaseReadinessItem("6", "개인정보·지원·Data Safety", "공개 개인정보처리방침·지원 이메일·Data Safety(v1.1 선택 참여 포함)를 제출해 프로덕션 승인을 받았습니다.", ReadinessStatus.COMPLETE),
+        ReleaseReadinessItem("7", "FGS 설명과 시연 영상", "specialUse 설명과 시연 영상을 제출해 프로덕션 승인을 받았습니다.", ReadinessStatus.COMPLETE),
+        ReleaseReadinessItem("8", "Android Vitals 감시", "프로덕션 출시 뒤 Play Console에서 Crash·ANR·wake lock을 감시합니다. 사용자가 적어 아직 비율 데이터가 없습니다.", ReadinessStatus.EXTERNAL_VALIDATION),
         ReleaseReadinessItem("9", "접근성·화면 크기 시험", "테마·반응형 기반은 준비됐습니다. 큰 글꼴·TalkBack·가로·태블릿 수동 매트릭스 시험이 남았습니다.", ReadinessStatus.READY_TO_VALIDATE),
         ReleaseReadinessItem("10", "20~50명 30일 점수 검증", "동의한 실제 사용자를 모집해 개인 식별 없는 집계 결과를 검증해야 합니다.", ReadinessStatus.EXTERNAL_VALIDATION)
     )

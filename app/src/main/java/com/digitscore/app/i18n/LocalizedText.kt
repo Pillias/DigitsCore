@@ -828,17 +828,17 @@ object UiTranslator {
         "포착률·조회시간·CPU 진단은 준비됐습니다. 장기 기기 시험에서 시간 오차와 배터리 값을 채워야 합니다." to
             "Coverage, query time, and CPU diagnostics are ready. Long-running device tests must supply time-error and battery measurements.",
         "업로드 키와 서명 AAB" to "Upload Key and Signed AAB",
-        "서명 자동화는 준비됐지만 업로드 키 생성·보관 및 GitHub Secrets 입력이 필요합니다." to
-            "Signing automation is ready, but the upload key must be created, backed up, and added to GitHub Secrets.",
+        "업로드 키로 서명한 AAB로 Play에 출시하고 있습니다. 태그 자동 게시에 쓸 GitHub Secrets 입력이 남았습니다." to
+            "Releases ship to Play as AABs signed with the upload key. GitHub Secrets for automatic tag publishing remain.",
         "개인정보·지원·Data Safety" to "Privacy, Support, and Data Safety",
-        "개인정보처리방침 초안과 Data Safety 답안은 준비됐습니다. 개발자명·지원 이메일·공개 URL 확정이 필요합니다." to
-            "The privacy-policy draft and Data Safety answers are ready. The developer name, support email, and public URL must be finalized.",
+        "공개 개인정보처리방침·지원 이메일·Data Safety(v1.1 선택 참여 포함)를 제출해 프로덕션 승인을 받았습니다." to
+            "The public privacy policy, support email, and Data Safety (including the v1.1 opt-in) were submitted and approved for production.",
         "FGS 설명과 시연 영상" to "FGS Description and Demo Video",
-        "제출 설명과 촬영 순서는 준비됐습니다. 실기기 화면 녹화와 Play Console 제출이 남았습니다." to
-            "The declaration text and shot list are ready. Device recording and Play Console submission remain.",
+        "specialUse 설명과 시연 영상을 제출해 프로덕션 승인을 받았습니다." to
+            "The specialUse declaration and demo video were submitted and approved for production.",
         "Android Vitals 감시" to "Android Vitals Monitoring",
-        "내부 테스트 업로드 뒤 Play Console에서 Crash·ANR·wake lock을 실제 감시해야 합니다." to
-            "Crash, ANR, and wake-lock metrics must be monitored in Play Console after an internal-test upload.",
+        "프로덕션 출시 뒤 Play Console에서 Crash·ANR·wake lock을 감시합니다. 사용자가 적어 아직 비율 데이터가 없습니다." to
+            "Crash, ANR, and wake-lock metrics are monitored in Play Console since the production launch. There are too few users for rate data yet.",
         "접근성·화면 크기 시험" to "Accessibility and Screen-size Testing",
         "테마·반응형 기반은 준비됐습니다. 큰 글꼴·TalkBack·가로·태블릿 수동 매트릭스 시험이 남았습니다." to
             "Theme and responsive foundations are ready. Manual large-text, TalkBack, landscape, and tablet matrix testing remains.",
