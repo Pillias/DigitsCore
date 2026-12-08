@@ -1,6 +1,6 @@
 # DigitsCore 출시 준비 현황
 
-기준일: 2026-09-14 · 앱과 문서의 상태 정의는 `ReleaseReadiness.kt`를 기준으로 맞춥니다.
+기준일: 2026-12-07 (Play 프로덕션 1.1.3) · 앱과 문서의 상태 정의는 `ReleaseReadiness.kt`를 기준으로 맞춥니다.
 
 상태는 네 가지입니다.
 
@@ -9,7 +9,7 @@
 - **관리자 입력**: 저장소에 넣을 수 없는 소유자 정보나 비밀키가 필요함
 - **외부 검증**: 실제 기기, Play Console 또는 참여자가 필요함
 
-현재 요약: **완료 8/16 · 검증 준비 3/16 · 관리자 입력 2/16 · 외부 검증 3/16**
+현재 요약: **완료 10/16 · 검증 준비 2/16 · 관리자 입력 1/16 · 외부 검증 3/16**
 
 ## 반드시 필요한 것
 
@@ -19,10 +19,10 @@
 | 2 | UsageEvents 증분 처리 | 완료 | 시작 시 1회 복원 후 마지막 커서 이후 이벤트만 조회 | 증분/재시작/날짜 경계 테스트 통과 |
 | 3 | Samsung 우선 2~4주 측정, 이후 Pixel·Xiaomi 확대 | 외부 검증 | [DEVICE_VALIDATION_PROTOCOL.md](DEVICE_VALIDATION_PROTOCOL.md) | Samsung 최소 1대·14일 이상 결과표 첨부 후 타 제조사 동일 검증 |
 | 4 | 정확도·배터리 수치화 | 검증 준비 | 앱 내 포착률·조회시간·CPU 진단 및 버그 리포트 첨부 | 제조사별 시간 MAE/MAPE와 일일 배터리 중앙값 기록 |
-| 5 | 업로드 키·서명 AAB | 관리자 입력 | 환경변수 기반 release 서명/CI 게시와 `scripts/create_upload_keystore.sh` | 오프라인 백업, Secrets 등록, `jarsigner -verify` 통과 |
-| 6 | 개인정보·지원 이메일·Data Safety | 관리자 입력 | 정책 초안과 [PLAY_CONSOLE_SUBMISSION.md](PLAY_CONSOLE_SUBMISSION.md) 답안 | 실명/이메일/HTTPS URL 입력 후 Console 제출 |
-| 7 | FGS 설명·시연 영상 | 검증 준비 | manifest `specialUse`, 사용자 시작/중지, 제출 문구·촬영 순서 | 접근 가능한 영상 URL과 Play 승인 |
-| 8 | Android Vitals Crash/ANR 감시 | 외부 검증 | 감시 항목·주기·중단 기준 문서화 | 내부/비공개 트랙 설치 후 28일 대시보드 증빙 |
+| 5 | 업로드 키·서명 AAB | 관리자 입력 | 로컬 업로드 키(`~/.keystore`)로 서명하고 `scripts/play_bundle.sh`로 Play용 AAB를 만들어 출시 중 | GitHub Secrets 4개 등록 후 태그 빌드가 같은 서명으로 나오는지 확인 |
+| 6 | 개인정보·지원 이메일·Data Safety | 완료 | 공개 처리방침(https://pillias.github.io/DigitsCore/privacy.html, 2026-11-30판)·`DigitsCore@gmail.com`·[Data Safety 답안](PLAY_CONSOLE_SUBMISSION.md#data-safety-답안)(v1.1 선택 수집 포함) | 2026-11-26 프로덕션 승인, 2026-12 v1.1.x 승인 |
+| 7 | FGS 설명·시연 영상 | 완료 | manifest `specialUse`, 사용자 시작/중지, [제출 문구](PLAY_CONSOLE_SUBMISSION.md#foreground-service-specialuse-제출-문구) | 2026-11-26 프로덕션 승인 |
+| 8 | Android Vitals Crash/ANR 감시 | 외부 검증 | 감시 항목·주기·중단 기준 문서화, 프로덕션 출시 뒤 Console 확인 | 사용자 수가 늘어 28일 비율 데이터가 나온 뒤 대시보드 증빙 (2026-12-07 기준 데이터 없음) |
 | 9 | 큰 글꼴·다크·TalkBack·가로·태블릿 | 검증 준비 | 시스템/밝게/어둡게 즉시 전환과 반응형 기반, 테스트 매트릭스 준비 | 모든 조합의 통과/이슈/스크린샷 기록 |
 | 10 | 20~50명 30일 점수 분포 | 외부 검증 | [USER_VALIDATION_PROTOCOL.md](USER_VALIDATION_PROTOCOL.md) | 최소 20명·30일 집계, 분포/이탈/피드백 분석 |
 

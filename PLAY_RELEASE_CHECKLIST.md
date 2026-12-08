@@ -1,6 +1,6 @@
 # Google Play 출시 체크리스트
 
-16개 핵심 항목의 단일 현황표와 완료 조건은 [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md), Play Console 입력 초안은 [docs/PLAY_CONSOLE_SUBMISSION.md](docs/PLAY_CONSOLE_SUBMISSION.md)를 기준으로 합니다.
+현재 Play 프로덕션은 1.1.3(1103)입니다(2026-12-05). 16개 핵심 항목의 단일 현황표와 완료 조건은 [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md), Play Console 입력 초안은 [docs/PLAY_CONSOLE_SUBMISSION.md](docs/PLAY_CONSOLE_SUBMISSION.md)를 기준으로 합니다.
 
 ## 코드에서 준비됨
 
@@ -31,18 +31,18 @@
 - [x] OS 자동 백업·기기 이전 제외, 잠금 화면 상세 숨김, 즉시 기록 삭제
 - [ ] 태그 릴리스에서 정식 업로드 키 서명 release APK/AAB 자동 게시
 
-현재 GitHub Release는 실기기 검증용 debug 서명 APK입니다. 워크플로는 업로드 서명 secret이 모두 설정된 경우에만 태그에서 정식 서명 APK/AAB를 자동 게시합니다.
+지금은 로컬에서 업로드 키로 서명해(`scripts/dev/tasks/release_*.sh`) Play와 GitHub Releases에 올립니다. 워크플로는 아래 네 secret이 모두 등록된 경우에만 태그에서 정식 서명 APK/AAB를 자동 게시합니다.
 
 ## 저장소 관리자가 입력할 값
 
-- [ ] 업로드 keystore 생성 및 안전한 오프라인 백업
+- [x] 업로드 keystore 생성(로컬 `~/.keystore`). 오프라인 백업 두 곳은 소유자가 확인
 - [ ] GitHub Actions secret `DIGITSCORE_UPLOAD_KEYSTORE_BASE64`
 - [ ] GitHub Actions secret `DIGITSCORE_UPLOAD_STORE_PASSWORD`
 - [ ] GitHub Actions secret `DIGITSCORE_UPLOAD_KEY_ALIAS`
 - [ ] GitHub Actions secret `DIGITSCORE_UPLOAD_KEY_PASSWORD`
 - [x] `PRIVACY_POLICY.md`의 개발자명(4J Works)·지원 이메일(DigitsCore@gmail.com) 확정
 - [x] 개인정보처리방침을 공개 HTTPS URL에 게시 (https://pillias.github.io/DigitsCore/privacy.html)
-- [ ] 실사용 debug APK와 별도로 Play 업로드용 release AAB 최종 서명 확인
+- [x] Play 업로드용 release AAB 서명 확인(업로드 키 SHA1 A6:CD:…:6C:8A, 릴리스 스크립트가 매번 확인)
 - [ ] Samsung·Pixel·Xiaomi에서 2~4주 전면 앱 시간·실제 언락 비교
 - [ ] 일별·앱별 시간 오차율, 전면 앱 포착률, 배터리 사용량과 CPU 시간 기록
 - [ ] 큰 글꼴·다크모드·TalkBack·가로화면·태블릿 테스트
@@ -60,15 +60,15 @@ base64 -i digitscore-upload.jks | pbcopy
 
 ## Play Console
 
-- [ ] 개발자 계정과 신원 인증 완료
-- [ ] 앱 생성: 패키지명 `com.digitscore.app`
-- [ ] Play App Signing 활성화
-- [ ] 서명된 release AAB 업로드
-- [ ] 개인정보처리방침 URL 등록
-- [ ] Data safety 작성
-- [ ] 광고 포함 여부, 콘텐츠 등급, 대상 연령, 앱 접근 권한 작성
-- [ ] `specialUse` Foreground Service 설명·영향·데모 영상 제출
-- [ ] 512×512 아이콘, 1024×500 피처 그래픽, 휴대전화 스크린샷 준비
+- [x] 개발자 계정과 신원 인증 완료
+- [x] 앱 생성: 패키지명 `com.digitscore.app`
+- [x] Play App Signing 활성화
+- [x] 서명된 release AAB 업로드
+- [x] 개인정보처리방침 URL 등록
+- [x] Data safety 작성(v1.1부터 다른 사용자 평균 선택 수집 반영, [답안](docs/PLAY_CONSOLE_SUBMISSION.md#data-safety-답안))
+- [x] 광고 포함 여부, 콘텐츠 등급, 대상 연령, 앱 접근 권한 작성
+- [x] `specialUse` Foreground Service 설명·영향·데모 영상 제출
+- [x] 512×512 아이콘, 1024×500 피처 그래픽, 휴대전화 스크린샷 준비
 - [x] 내부 테스트 및 필요한 경우 12명/14일 비공개 테스트 완료 (2026-10-31 종료)
-- [ ] 공개 테스트 v0.9.43 모든 국가 출시 (2026-11-06 시작)
-- [ ] 프로덕션 액세스 및 출시 심사 신청
+- [x] 공개 테스트 v0.9.43 모든 국가 출시 (2026-11-06)
+- [x] 프로덕션 출시: 1.0.3(1003) 2026-11-26, 이후 1.1.1·1.1.3 업데이트
