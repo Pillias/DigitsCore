@@ -115,7 +115,7 @@ enum class ExplorerViewMode {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = null) {
+fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = null, openNotifications: Boolean = false) {
     val context = LocalContext.current
     val isEn = AppLocale.currentLanguage(context) == AppLocale.ENGLISH
     val db = remember(database) { database ?: DigitsDatabase.getInstance(context) }
@@ -123,6 +123,8 @@ fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = nul
     val zone = ZoneId.systemDefault()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var viewMode by rememberSaveable { mutableStateOf(ExplorerViewMode.ROLLING_24H) }
+    // 통계 > 알림(알림 정리). 알림함 제안에서 바로 들어오면 뒤로 가기로 알림함 쪽으로 돌아갑니다.
+    var showNotifications by rememberSaveable { mutableStateOf(openNotifications) }
     var hourlyView by rememberSaveable { mutableStateOf(false) }
     var detailed by rememberSaveable { mutableStateOf(true) }
     var showUnlocks by rememberSaveable { mutableStateOf(false) }
@@ -137,6 +139,8 @@ fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = nul
 
     val handleBack: () -> Unit = {
         when {
+            showNotifications && openNotifications -> onNavigateBack()
+            showNotifications -> showNotifications = false
             selectedApp != null -> selectedApp = null
             selectedTime != null -> selectedTime = null
             viewMode != ExplorerViewMode.ROLLING_24H -> {
@@ -290,6 +294,55 @@ fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = nul
     } else null
     val coverage = visibleImpacts.filter { it.packageName.isEmpty() }
 
+    val modeChips: @Composable () -> Unit = {
+                    // 큰 글씨·영어에서 칩 글자가 여러 줄로 깨지지 않게 한 줄로 두고 옆으로 넘김
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .horizontalScroll(androidx.compose.foundation.rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = !showNotifications && viewMode == ExplorerViewMode.ROLLING_24H,
+                            onClick = {
+                                showNotifications = false
+                                viewMode = ExplorerViewMode.ROLLING_24H
+                                selectedTime = null
+                                zoom = 1f
+                            },
+                            label = { Text(label("시간별 (30일)", "Hourly (30D)"), maxLines = 1, softWrap = false) }
+                        )
+                        FilterChip(
+                            selected = !showNotifications && viewMode == ExplorerViewMode.PERIOD,
+                            onClick = {
+                                showNotifications = false
+                                viewMode = ExplorerViewMode.PERIOD
+                                selectedTime = null
+                                zoom = 1f
+                            },
+                            label = { Text(label("일별 (4주)", "Daily (4W)"), maxLines = 1, softWrap = false) }
+                        )
+                        FilterChip(
+                            selected = !showNotifications && viewMode == ExplorerViewMode.WEEKDAY,
+                            onClick = {
+                                showNotifications = false
+                                viewMode = ExplorerViewMode.WEEKDAY
+                                selectedTime = null
+                                zoom = 1f
+                            },
+                            label = { Text(label("요일별", "By Weekday"), maxLines = 1, softWrap = false) }
+                        )
+                        FilterChip(
+                            selected = showNotifications,
+                            onClick = {
+                                showNotifications = true
+                                selectedTime = null
+                            },
+                            label = { Text(label("알림", "Notifications"), maxLines = 1, softWrap = false) }
+                        )
+                    }
+    }
+
     Scaffold(topBar = {
         TopAppBar(
             title = {
@@ -307,6 +360,11 @@ fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = nul
     }) { padding ->
         ResponsiveContent(Modifier.padding(padding)) {
             LazyColumn(Modifier.fillMaxSize().testTag("statistics-list"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (showNotifications) {
+                    item { modeChips() }
+                    item { NotificationInsightsPanel() }
+                    return@LazyColumn
+                }
                 item {
                     // 고정 3줄 상단 HUD (모든 탭에서 동일 높이 및 구성 유지하여 덜컹거림 원천 차단)
                     Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -533,43 +591,7 @@ fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = nul
                         }
                     }
                 }
-                item {
-                    // 큰 글씨·영어에서 칩 글자가 여러 줄로 깨지지 않게 한 줄로 두고 옆으로 넘김
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .horizontalScroll(androidx.compose.foundation.rememberScrollState())
-                            .padding(horizontal = 16.dp, vertical = 2.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FilterChip(
-                            selected = viewMode == ExplorerViewMode.ROLLING_24H,
-                            onClick = {
-                                viewMode = ExplorerViewMode.ROLLING_24H
-                                selectedTime = null
-                                zoom = 1f
-                            },
-                            label = { Text(label("시간별 (30일)", "Hourly (30D)"), maxLines = 1, softWrap = false) }
-                        )
-                        FilterChip(
-                            selected = viewMode == ExplorerViewMode.PERIOD,
-                            onClick = {
-                                viewMode = ExplorerViewMode.PERIOD
-                                selectedTime = null
-                                zoom = 1f
-                            },
-                            label = { Text(label("일별 (4주)", "Daily (4W)"), maxLines = 1, softWrap = false) }
-                        )
-                        FilterChip(
-                            selected = viewMode == ExplorerViewMode.WEEKDAY,
-                            onClick = {
-                                viewMode = ExplorerViewMode.WEEKDAY
-                                selectedTime = null
-                                zoom = 1f
-                            },
-                            label = { Text(label("요일별", "By Weekday"), maxLines = 1, softWrap = false) }
-                        )
-                    }
-                }
+                item { modeChips() }
                 item {
                     ExplorerChart(
                         buckets = buckets,

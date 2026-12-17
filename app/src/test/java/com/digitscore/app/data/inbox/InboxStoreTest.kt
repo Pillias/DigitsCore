@@ -47,4 +47,12 @@ class InboxStoreTest {
             InboxIssue.resolve(trackingEnabled = true, hasUsageAccess = false, notificationsEnabled = false, signalEnabled = true, canDrawOverlays = false)
         )
     }
+
+    @Test
+    fun notificationTipWeekKeyFollowsIsoWeeks() {
+        assertEquals("2026-W51", InboxStore.weekKey(LocalDate.of(2026, 12, 17)))
+        assertEquals(InboxStore.weekKey(LocalDate.of(2026, 12, 14)), InboxStore.weekKey(LocalDate.of(2026, 12, 20)))
+        assertNotEquals(InboxStore.weekKey(LocalDate.of(2026, 12, 20)), InboxStore.weekKey(LocalDate.of(2026, 12, 21)))
+        assertEquals("2026-W53", InboxStore.weekKey(LocalDate.of(2027, 1, 1)))
+    }
 }

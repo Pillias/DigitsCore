@@ -48,6 +48,7 @@ object PrivacyDataManager {
             db.statisticsDao().deleteImpacts()
             db.statisticsDao().deleteState()
             db.deviceInteractionEventDao().deleteAll()
+            db.notificationEventDao().deleteAll()
             db.scoreDao().deleteAllScoreHistories()
         }
         com.digitscore.app.data.inbox.InboxStore.clearAll(appContext)

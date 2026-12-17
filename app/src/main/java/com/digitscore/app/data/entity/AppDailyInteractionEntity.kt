@@ -24,5 +24,8 @@ data class AppDailyInteractionEntity(
     val notificationCount: Int = 0,
     @ColumnInfo(defaultValue = "0")
     val notificationUnlockCount: Int = 0,
+    /** 알림이 부른 잠금 해제 중 첫 앱을 7초 안에 닫은 수(알림에 끌려간 짧은 확인) */
+    @ColumnInfo(defaultValue = "0")
+    val notificationUnlockQuickCount: Int = 0,
     val lastUpdatedTimestamp: Long = System.currentTimeMillis()
 )

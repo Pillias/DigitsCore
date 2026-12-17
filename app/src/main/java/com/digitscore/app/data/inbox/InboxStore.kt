@@ -102,6 +102,40 @@ object InboxStore {
         e.apply()
     }
 
+    private const val KEY_TIP_SEEN_WEEK = "notification_tip_seen_week"
+    private const val KEY_TIP_DISMISSED_WEEK = "notification_tip_dismissed_week"
+
+    /** '줄여 볼 알림' 제안은 주마다 한 번. 예: 2026-W51 */
+    fun weekKey(date: LocalDate): String {
+        val week = date.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR)
+        val year = date.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR)
+        return "%d-W%02d".format(year, week)
+    }
+
+    fun notificationTipSeen(context: Context, week: String): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_TIP_SEEN_WEEK, null) == week
+
+    fun markNotificationTipSeen(context: Context, week: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_TIP_SEEN_WEEK, week).apply()
+    }
+
+    /** '관심 없음'은 그 주만 숨깁니다. 다음 주에 새 후보가 있으면 다시 보입니다. */
+    fun notificationTipDismissed(context: Context, week: String): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_TIP_DISMISSED_WEEK, null) == week
+
+    fun dismissNotificationTip(context: Context, week: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_TIP_DISMISSED_WEEK, week).apply()
+    }
+
+    /** 알림함에서 밀어서 지운 한 줄. 되돌리기는 [restore]로 같은 줄을 다시 넣습니다. */
+    suspend fun delete(context: Context, item: InboxItemEntity) {
+        DigitsDatabase.getInstance(context.applicationContext).inboxDao().delete(item.id)
+    }
+
+    suspend fun restore(context: Context, item: InboxItemEntity) {
+        DigitsDatabase.getInstance(context.applicationContext).inboxDao().upsert(item)
+    }
+
     suspend fun clearAll(context: Context) {
         DigitsDatabase.getInstance(context.applicationContext).inboxDao().deleteAll()
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()

@@ -6,6 +6,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -25,8 +26,12 @@ import com.digitscore.app.notification.EdgeLightingOverlayManager
 data class InboxState(
     val issues: List<InboxIssue>,
     val suggestions: List<InboxSuggestion>,
-    val hasNews: Boolean
+    val hasNews: Boolean,
+    val notificationTip: NotificationTip? = null
 )
+
+/** 알림함 '줄여 볼 알림' 한 줄(주 1회). [appNames]는 많이 보이는 순서 앞 두 개 */
+data class NotificationTip(val week: String, val count: Int, val appNames: List<String>)
 
 /**
  * 홈 '알림' 버튼의 점과 알림함 위쪽 '확인할 것'.
@@ -57,9 +62,33 @@ fun rememberInboxState(): InboxState {
             canDrawOverlays = Settings.canDrawOverlays(context)
         )
     }
+    val notificationTip by produceState<NotificationTip?>(null, resumeTick, openedAt) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { loadNotificationTip(context) }.getOrNull()
+        }
+    }
     val benchmarkJoined by remember { BenchmarkStore.enabledState(context) }.collectAsState()
     val suggestions = InboxSuggestion.resolve(BenchmarkSync.isAvailable, benchmarkJoined)
     // openedAt이 바뀌면(알림함을 열면) 본 적 있음이 저장된 뒤라 다시 읽어 점을 끕니다.
     val unseen = remember(suggestions, openedAt) { suggestions.any { !InboxStore.suggestionSeen(context, it) } }
-    return InboxState(issues, suggestions, InboxStore.hasNews(latestAt, openedAt, issues.isNotEmpty(), unseen))
+    val tip = notificationTip
+    val tipUnseen = tip != null && !InboxStore.notificationTipSeen(context, tip.week)
+    return InboxState(issues, suggestions, InboxStore.hasNews(latestAt, openedAt, issues.isNotEmpty(), unseen || tipUnseen), tip)
+}
+
+/** 최근 7일 기준 줄여 볼 알림. 그 주에 '관심 없음'을 눌렀거나 후보가 없으면 null */
+private suspend fun loadNotificationTip(context: android.content.Context): NotificationTip? {
+    val now = System.currentTimeMillis()
+    val zone = java.time.ZoneId.systemDefault()
+    val week = InboxStore.weekKey(com.digitscore.app.data.notifications.NotificationInsights.logicalDate(now, zone))
+    if (InboxStore.notificationTipDismissed(context, week)) return null
+    val report = com.digitscore.app.data.notifications.NotificationInsightsRepository.load(
+        context, now - com.digitscore.app.data.notifications.NotificationInsights.CANDIDATE_WINDOW_DAYS * 24 * 3_600_000L, now
+    )
+    if (report.suggestions.isEmpty()) return null
+    return NotificationTip(
+        week,
+        report.suggestions.size,
+        report.suggestions.take(2).map { com.digitscore.app.data.notifications.NotificationInsightsRepository.appLabel(context, it.packageName) }
+    )
 }
