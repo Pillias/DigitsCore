@@ -27,12 +27,20 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Traffic
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -41,8 +49,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +79,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /**
  * 앱 알림함. 위에는 지금 고칠 일(권한 등), 아래에는 지난 30일 동안 받은 알림을 날짜별로 보여 줍니다.
@@ -80,7 +91,9 @@ fun InboxDialog(
     issues: List<InboxIssue>,
     suggestions: List<InboxSuggestion>,
     onDismiss: () -> Unit,
-    onOpenWeeklyReport: () -> Unit
+    onOpenWeeklyReport: () -> Unit,
+    notificationTip: NotificationTip? = null,
+    onOpenNotificationStats: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val english = AppLocale.isEnglish(context)
@@ -88,9 +101,15 @@ fun InboxDialog(
         .collectAsState(initial = null)
     var showHistory by remember { mutableStateOf(false) }
     var joinSuggestion by remember { mutableStateOf<InboxSuggestion?>(null) }
+    var tipHidden by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    // 되돌린 줄은 새 열쇠로 다시 그려야 밀어 둔 상태가 남지 않습니다.
+    val restoredTimes = remember { mutableStateMapOf<Long, Int>() }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         // 본 적 있음을 먼저 저장해야, 열린 시각이 바뀔 때 새 소식 점이 함께 꺼집니다.
         InboxStore.markSuggestionsSeen(context, suggestions)
+        notificationTip?.let { InboxStore.markNotificationTipSeen(context, it.week) }
         InboxStore.markOpened(context)
     }
 
@@ -117,6 +136,8 @@ fun InboxDialog(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
                 )
             },
+            // 이 창에서는 시스템 바 여백 값이 0으로 와서, 아래 탐색 막대에 가리지 않게 고정 여백을 둡니다.
+            snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = 56.dp)) },
             containerColor = MaterialTheme.colorScheme.background
         ) { padding ->
             val list = items
@@ -136,6 +157,20 @@ fun InboxDialog(
                         SuggestionRow(s, english) { joinSuggestion = s }
                     }
                 }
+                val tip = notificationTip?.takeIf { !tipHidden }
+                if (tip != null) {
+                    item(key = "notification-tip-title") { SectionTitle(if (english) "Notifications to cut down" else "줄여 볼 알림") }
+                    item(key = "notification-tip") {
+                        NotificationTipRow(
+                            tip, english,
+                            onOpen = onOpenNotificationStats,
+                            onNotInterested = {
+                                InboxStore.dismissNotificationTip(context, tip.week)
+                                tipHidden = true
+                            }
+                        )
+                    }
+                }
                 if (list != null && list.isEmpty()) {
                     item(key = "empty") {
                         Text(
@@ -149,24 +184,60 @@ fun InboxDialog(
                 }
                 grouped.forEach { (day, dayItems) ->
                     item(key = "day-$day") { SectionTitle(dayLabel(day, english)) }
-                    items(dayItems, key = { it.id }) { item ->
-                        ItemRow(
-                            item = item,
-                            english = english,
-                            onClick = when (runCatching { InboxKind.valueOf(item.kind) }.getOrNull()) {
-                                InboxKind.UPDATE -> ({ showHistory = true })
-                                InboxKind.WEEKLY -> onOpenWeeklyReport
-                                else -> null
+                    items(dayItems, key = { "${it.id}-${restoredTimes[it.id] ?: 0}" }) { item ->
+                        // 옆으로 밀면 지웁니다. 아래 '되돌리기'로 같은 줄을 다시 넣습니다.
+                        val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
+                            if (value != SwipeToDismissBoxValue.Settled) {
+                                scope.launch {
+                                    InboxStore.delete(context, item)
+                                    snackbar.currentSnackbarData?.dismiss()
+                                    val result = snackbar.showSnackbar(
+                                        message = if (english) "Deleted" else "지웠어요",
+                                        actionLabel = if (english) "Undo" else "되돌리기",
+                                        duration = SnackbarDuration.Long
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) {
+                                        restoredTimes[item.id] = (restoredTimes[item.id] ?: 0) + 1
+                                        InboxStore.restore(context, item)
+                                    }
+                                }
+                                true
+                            } else false
+                        })
+                        SwipeToDismissBox(
+                            state = swipe,
+                            backgroundContent = {
+                                Box(
+                                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant, DigitsShape.md)
+                                        .padding(horizontal = 16.dp),
+                                    contentAlignment = if (swipe.dismissDirection == SwipeToDismissBoxValue.StartToEnd) Alignment.CenterStart else Alignment.CenterEnd
+                                ) {
+                                    Text(
+                                        if (english) "Delete" else "지우기",
+                                        fontSize = DigitsTextSize.label,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
-                        )
+                        ) {
+                            ItemRow(
+                                item = item,
+                                english = english,
+                                onClick = when (runCatching { InboxKind.valueOf(item.kind) }.getOrNull()) {
+                                    InboxKind.UPDATE -> ({ showHistory = true })
+                                    InboxKind.WEEKLY -> onOpenWeeklyReport
+                                    else -> null
+                                }
+                            )
+                        }
                     }
                 }
                 item(key = "footer") {
                     Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         MoreLink(if (english) "Update history" else "업데이트 기록") { showHistory = true }
                         Text(
-                            if (english) "Kept on this phone only and deleted after 30 days."
-                            else "이 휴대폰에만 남고 30일이 지나면 지워집니다.",
+                            if (english) "Kept on this phone only and deleted after 30 days. Swipe a line to delete it."
+                            else "이 휴대폰에만 남고 30일이 지나면 지워집니다. 한 줄을 옆으로 밀면 지울 수 있습니다.",
                             fontSize = DigitsTextSize.caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -256,6 +327,42 @@ private fun SuggestionRow(suggestion: InboxSuggestion, english: Boolean, onActio
         }
         TextButton(onClick = onAction) {
             Text(suggestion.action(english), fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun NotificationTipRow(tip: NotificationTip, english: Boolean, onOpen: () -> Unit, onNotInterested: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.tile, DigitsShape.md)
+            .clickable(onClick = onOpen)
+            .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.Rounded.NotificationsActive, contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                if (english) "${tip.count} apps worth cutting down" else "줄여 볼 알림 ${tip.count}개",
+                fontSize = DigitsTextSize.bodyLarge, fontWeight = FontWeight.Bold
+            )
+            Text(
+                tip.appNames.joinToString(", ") + if (english) " · last 7 days" else " · 최근 7일 기준",
+                fontSize = DigitsTextSize.label,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            TextButton(onClick = onOpen) { Text(if (english) "Take a look" else "살펴보기", fontWeight = FontWeight.Bold) }
+            TextButton(onClick = onNotInterested) {
+                Text(if (english) "Not interested" else "관심 없음", fontSize = DigitsTextSize.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

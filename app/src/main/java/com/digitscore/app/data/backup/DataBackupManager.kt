@@ -218,6 +218,7 @@ object DataBackupManager {
                 put("firstAfterUnlockQuickCount", item.firstAfterUnlockQuickCount)
                 put("notificationCount", item.notificationCount)
                 put("notificationUnlockCount", item.notificationUnlockCount)
+                put("notificationUnlockQuickCount", item.notificationUnlockQuickCount)
                 put("lastUpdatedTimestamp", item.lastUpdatedTimestamp)
             })
         }
@@ -283,6 +284,21 @@ object DataBackupManager {
         }
         rootJson.put("deviceInteractionEvents", interactionArray)
 
+        // 8. 최근 30일 알림 기록(앱·시각·알림 종류만, 내용 없음)
+        val notificationArray = JSONArray()
+        for (event in db.notificationEventDao().getAll()) {
+            notificationArray.put(JSONObject().apply {
+                put("packageName", event.packageName)
+                put("postedAt", event.postedAt)
+                put("source", event.source)
+                event.keyHash?.let { put("keyHash", it) }
+                event.channelId?.let { put("channelId", it) }
+                event.removedAt?.let { put("removedAt", it) }
+                event.removalReason?.let { put("removalReason", it) }
+            })
+        }
+        rootJson.put("notificationEvents", notificationArray)
+
         return rootJson.toString().also {
             require(it.toByteArray(Charsets.UTF_8).size <= MAX_BACKUP_BYTES - 1024) { "Backup file is too large" }
         }
@@ -347,6 +363,7 @@ object DataBackupManager {
                 db.statisticsDao().deleteImpacts()
                 db.statisticsDao().deleteState()
                 db.deviceInteractionEventDao().deleteAll()
+                db.notificationEventDao().deleteAll()
                 db.scoreDao().deleteAllScoreHistories()
             }
             rootJson.optJSONObject("hourlyStatistics")?.let {
@@ -571,6 +588,7 @@ object DataBackupManager {
                                 firstAfterUnlockQuickCount = obj.optInt("firstAfterUnlockQuickCount", 0),
                                 notificationCount = obj.optInt("notificationCount", 0),
                                 notificationUnlockCount = obj.optInt("notificationUnlockCount", 0),
+                                notificationUnlockQuickCount = obj.optInt("notificationUnlockQuickCount", 0),
                                 lastUpdatedTimestamp = obj.optLong("lastUpdatedTimestamp", System.currentTimeMillis())
                             )
                         )
@@ -657,6 +675,34 @@ object DataBackupManager {
                     }
                 }
                 db.coreIndexSampleDao().insertAll(samples)
+            }
+
+            if (rootJson.has("notificationEvents")) {
+                val array = rootJson.getJSONArray("notificationEvents")
+                require(array.length() <= 200_000) { "Too many notification events" }
+                val events = buildList {
+                    for (i in 0 until array.length()) {
+                        val obj = array.getJSONObject(i)
+                        val pkg = obj.getString("packageName").trim()
+                        val postedAt = obj.getLong("postedAt")
+                        require(pkg.length in 1..255) { "Invalid notification package" }
+                        require(postedAt >= 0L) { "Invalid notification time" }
+                        add(
+                            com.digitscore.app.data.entity.NotificationEventEntity(
+                                packageName = pkg,
+                                postedAt = postedAt,
+                                source = obj.optInt("source", 0).coerceIn(0, 1),
+                                keyHash = obj.optString("keyHash").takeIf { it.isNotEmpty() }?.take(64),
+                                channelId = obj.optString("channelId").takeIf { it.isNotEmpty() }?.take(120),
+                                removedAt = if (obj.has("removedAt")) obj.getLong("removedAt") else null,
+                                removalReason = if (obj.has("removalReason")) obj.getInt("removalReason") else null
+                            )
+                        )
+                    }
+                }
+                // 덮어쓰기는 위에서 이미 비웠습니다. 합치기에서는 지금 기록에 없는 시각만 더합니다.
+                val existing = if (overwrite) emptySet() else db.notificationEventDao().getAll().map { it.packageName to it.postedAt }.toSet()
+                db.notificationEventDao().insertAll(events.filter { (it.packageName to it.postedAt) !in existing })
             }
 
             if (rootJson.has("deviceInteractionEvents")) {

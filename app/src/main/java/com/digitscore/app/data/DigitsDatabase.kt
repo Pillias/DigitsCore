@@ -46,9 +46,10 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
         com.digitscore.app.data.entity.ScoreHourEntity::class,
         com.digitscore.app.data.entity.ScoreImpactHourEntity::class,
         com.digitscore.app.data.entity.StatisticsStateEntity::class,
-        com.digitscore.app.data.entity.InboxItemEntity::class
+        com.digitscore.app.data.entity.InboxItemEntity::class,
+        com.digitscore.app.data.entity.NotificationEventEntity::class
     ],
-    version = 21,
+    version = 22,
     exportSchema = true
 )
 abstract class DigitsDatabase : RoomDatabase() {
@@ -63,6 +64,7 @@ abstract class DigitsDatabase : RoomDatabase() {
     abstract fun cumulativeScoreStateDao(): com.digitscore.app.data.dao.CumulativeScoreStateDao
     abstract fun statisticsDao(): com.digitscore.app.data.dao.StatisticsDao
     abstract fun inboxDao(): com.digitscore.app.data.dao.InboxDao
+    abstract fun notificationEventDao(): com.digitscore.app.data.dao.NotificationEventDao
 
     companion object {
         private const val DATABASE_NAME = "digitscore_database"
@@ -528,6 +530,30 @@ abstract class DigitsDatabase : RoomDatabase() {
             }
         }
 
+        /** 알림 정리: 앱별 알림 기록(30일)과 알림에 끌려간 짧은 확인 수 */
+        internal val MIGRATION_21_22 = object : Migration(21, 22) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `notification_events` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `packageName` TEXT NOT NULL,
+                        `postedAt` INTEGER NOT NULL,
+                        `source` INTEGER NOT NULL,
+                        `keyHash` TEXT,
+                        `channelId` TEXT,
+                        `removedAt` INTEGER,
+                        `removalReason` INTEGER
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_notification_events_postedAt` ON `notification_events` (`postedAt`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_notification_events_packageName` ON `notification_events` (`packageName`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_notification_events_keyHash` ON `notification_events` (`keyHash`)")
+                db.execSQL("ALTER TABLE app_daily_interactions ADD COLUMN notificationUnlockQuickCount INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         @Volatile
         private var INSTANCE: DigitsDatabase? = null
 
@@ -562,7 +588,8 @@ abstract class DigitsDatabase : RoomDatabase() {
                         MIGRATION_17_18,
                         MIGRATION_18_19,
                         MIGRATION_19_20,
-                        MIGRATION_20_21
+                        MIGRATION_20_21,
+                        MIGRATION_21_22
                     )
                     .fallbackToDestructiveMigrationOnDowngrade()
                 if (passphrase != null) {

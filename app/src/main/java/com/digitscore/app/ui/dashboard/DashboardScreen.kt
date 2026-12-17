@@ -190,6 +190,7 @@ private fun points(value: Double) = String.format(Locale.getDefault(), "%.1f", v
 @Composable
 fun DashboardScreen(
     onNavigateToStatistics: () -> Unit,
+    onNavigateToNotificationStatistics: () -> Unit = onNavigateToStatistics,
     onNavigateToAppSettings: () -> Unit,
     onNavigateToPresetSettings: () -> Unit,
     forceShowMorningBriefing: Boolean = false,
@@ -849,6 +850,11 @@ fun DashboardScreen(
         com.digitscore.app.ui.inbox.InboxDialog(
             issues = inboxState.issues,
             suggestions = inboxState.suggestions,
+            notificationTip = inboxState.notificationTip,
+            onOpenNotificationStats = {
+                showInbox = false
+                onNavigateToNotificationStatistics()
+            },
             onDismiss = { showInbox = false },
             onOpenWeeklyReport = {
                 showInbox = false

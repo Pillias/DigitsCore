@@ -193,6 +193,9 @@ class MainActivity : ComponentActivity() {
                                         onNavigateToStatistics = {
                                             navController.navigate(Screen.Statistics.route)
                                         },
+                                        onNavigateToNotificationStatistics = {
+                                            navController.navigate(Screen.NotificationStatistics.route)
+                                        },
                                         onNavigateToAppSettings = {
                                             navController.navigate(Screen.AppSettings.route)
                                         },
@@ -211,6 +214,15 @@ class MainActivity : ComponentActivity() {
                                         onNavigateBack = {
                                             navController.popBackStack()
                                         }
+                                    )
+                                }
+
+                                composable(Screen.NotificationStatistics.route) {
+                                    StatisticsScreen(
+                                        onNavigateBack = {
+                                            navController.popBackStack()
+                                        },
+                                        openNotifications = true
                                     )
                                 }
 

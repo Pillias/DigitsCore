@@ -28,6 +28,24 @@ class DatabaseCategoryMigrationTest {
     }
 
     @Test
+    fun migration21To22KeepsInteractionsAndAddsNotificationEvents() {
+        helper.createDatabase(databaseName, 21).apply {
+            execSQL(
+                "INSERT INTO app_daily_interactions(dateString,packageName,firstAfterUnlockCount,firstAfterUnlockQuickCount,notificationCount,notificationUnlockCount,lastUpdatedTimestamp) " +
+                    "VALUES ('2026-12-17','shop.app',2,1,9,3,100)"
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(databaseName, 22, true, DigitsDatabase.MIGRATION_21_22)
+        db.query("SELECT notificationCount, notificationUnlockCount, notificationUnlockQuickCount FROM app_daily_interactions").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(9, it.getInt(0)); assertEquals(3, it.getInt(1)); assertEquals(0, it.getInt(2))
+        }
+        db.query("SELECT count(*) FROM notification_events").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+        db.close()
+    }
+
+    @Test
     fun migration20To21KeepsCheckpointAndAddsEmptyInbox() {
         helper.createDatabase(databaseName, 20).apply {
             execSQL("INSERT INTO cumulative_score_state(id,payload) VALUES (1,'checkpoint-preserved')")

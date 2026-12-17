@@ -662,6 +662,7 @@ class TrackerForegroundService : Service() {
                                 firstAfterUnlockCount = existing.firstAfterUnlockCount + 1,
                                 firstAfterUnlockQuickCount = if (item.isQuick) existing.firstAfterUnlockQuickCount + 1 else existing.firstAfterUnlockQuickCount,
                                 notificationUnlockCount = if (item.isNotificationTriggered) existing.notificationUnlockCount + 1 else existing.notificationUnlockCount,
+                                notificationUnlockQuickCount = if (item.isNotificationTriggered && item.isQuick) existing.notificationUnlockQuickCount + 1 else existing.notificationUnlockQuickCount,
                                 lastUpdatedTimestamp = now
                             )
                         } else {
@@ -671,6 +672,7 @@ class TrackerForegroundService : Service() {
                                 firstAfterUnlockCount = 1,
                                 firstAfterUnlockQuickCount = if (item.isQuick) 1 else 0,
                                 notificationUnlockCount = if (item.isNotificationTriggered) 1 else 0,
+                                notificationUnlockQuickCount = if (item.isNotificationTriggered && item.isQuick) 1 else 0,
                                 lastUpdatedTimestamp = now
                             )
                         }
@@ -704,10 +706,21 @@ class TrackerForegroundService : Service() {
                         existingList[pkg] = updated
                         appDailyDao.insert(updated)
                     }
+                    // 알림 정리 화면용 30일 기록(앱과 시각만)
+                    db.notificationEventDao().insertAll(newNotifications.map {
+                        com.digitscore.app.data.entity.NotificationEventEntity(
+                            packageName = it.packageName,
+                            postedAt = it.timestampMillis,
+                            source = com.digitscore.app.data.entity.NotificationEventEntity.SOURCE_USAGE_EVENTS
+                        )
+                    })
                     val maxNotifTime = newNotifications.maxOf { it.timestampMillis }
                     lastProcessedNotificationTimestamp = maxOf(lastProcessedNotificationTimestamp, maxNotifTime)
                     trackingPreferences.edit().putLong("last_processed_notification_time", lastProcessedNotificationTimestamp).apply()
                 }
+
+                // 알림 접근을 켰는데 연결이 끊겨 있으면(삼성 등) 다시 연결을 요청합니다. 15분에 한 번까지만.
+                com.digitscore.app.data.notifications.NotificationAccess.rebindIfNeeded(applicationContext, now)
 
                 // 화면 OFF 이벤트로 실제 휴식 시간을 누적한다. 수면/권한 누락 시간을
                 // 단순히 "자정 이후 경과 시간 - 앱 사용 시간"으로 간주하지 않는다.
@@ -918,6 +931,7 @@ class TrackerForegroundService : Service() {
                 if (now - lastSamplePrunedAt >= SAMPLE_PRUNE_INTERVAL_MILLIS) {
                     db.foregroundUsageSessionDao().pruneBefore(now - DETAIL_RETENTION_MILLIS)
                     interactionDao.pruneBefore(now - INTERACTION_RETENTION_MILLIS)
+                    db.notificationEventDao().pruneBefore(now - DETAIL_RETENTION_MILLIS)
                     db.coreIndexSampleDao().pruneBefore(now - DETAIL_RETENTION_MILLIS)
                     db.scoreDao().pruneBefore(java.time.Instant.ofEpochMilli(now)
                         .atZone(java.time.ZoneId.systemDefault()).toLocalDate().minusDays(364).toString())

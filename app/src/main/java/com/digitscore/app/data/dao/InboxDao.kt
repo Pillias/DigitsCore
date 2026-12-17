@@ -36,6 +36,9 @@ interface InboxDao {
         )
     }
 
+    @Query("DELETE FROM inbox_items WHERE id = :id")
+    suspend fun delete(id: Long)
+
     @Query("DELETE FROM inbox_items WHERE createdAt < :cutoffMillis")
     suspend fun pruneBefore(cutoffMillis: Long)
 
