@@ -302,6 +302,12 @@ object AppCategoryPolicy {
         "com.hulu.plus"
     )
 
+    /** 문자·메신저 앱인지. 점수에서는 일반 등급이지만 알림을 줄이라고 권하지 않습니다. */
+    fun isMessengerPackage(packageName: String): Boolean {
+        val pkg = packageName.lowercase()
+        return MESSENGER_PACKAGES.any { pkg.startsWith(it.lowercase()) }
+    }
+
     /**
      * 시간 제한 없는 순수 면제 앱(내비게이션, 통화 다이얼러)인지 판별합니다.
      */

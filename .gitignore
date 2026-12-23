@@ -44,3 +44,6 @@ store_assets/screenshots/raw/
 # 개인 작업 메모와 내부 문서 (공개 저장소에 올리지 않음)
 /HANDOFF.md
 /docs/COMMUNITY_*
+
+# 파일 시스템이 남긴 임시 파일
+.fuse_hidden*

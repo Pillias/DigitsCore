@@ -1,7 +1,10 @@
 package com.digitscore.app.data.notifications
 
 import android.content.Context
+import android.provider.Telephony
+import android.telecom.TelecomManager
 import com.digitscore.app.data.DigitsDatabase
+import com.digitscore.app.data.UsageStatsHelper
 import com.digitscore.app.model.AppCategoryPolicy
 import com.digitscore.app.model.AppGrade
 import kotlinx.coroutines.flow.firstOrNull
@@ -23,10 +26,18 @@ object NotificationInsightsRepository {
         val firstDate = NotificationInsights.logicalDate(from, zone).toString()
         val lastDate = NotificationInsights.logicalDate(now, zone).toString()
         val interactions = db.appDailyInteractionDao().getByDateRange(firstDate, lastDate)
-        val weights = db.appDao().getAllAppWeights().firstOrNull().orEmpty()
-        val grades = weights.associate { w ->
-            w.packageName to AppGrade.from(w.categoryType, AppCategoryPolicy.isStudyOrReadingPackage(w.packageName, appContext))
+        // DB에는 직접 바꾼 등급과 몇몇 앱만 있어, 나머지 앱은 점수 계산과 같은 기본 등급을 씁니다.
+        val savedGrades = AppCategoryPolicy.effectiveSavedWeights(db.appDao().getAllAppWeights().firstOrNull().orEmpty()) { it.isUserModified }
+            .filter { it.isUserModified }
+            .associate { it.packageName to it.categoryType }
+        val packages = (events.map { it.packageName } + interactions.map { it.packageName }).toSet()
+        val grades = packages.associateWith { pkg ->
+            AppGrade.from(
+                savedGrades[pkg] ?: UsageStatsHelper.defaultCategoryFor(appContext, pkg),
+                AppCategoryPolicy.isStudyOrReadingPackage(pkg, appContext)
+            )
         }
+        val phoneAndSms = defaultPhoneAndSmsPackages(appContext)
         return NotificationInsights.build(
             events = events,
             sessionStarts = sessionStarts,
@@ -34,11 +45,17 @@ object NotificationInsightsRepository {
             start = start,
             now = now,
             zone = zone,
-            excluded = grades.filterValues { it == AppGrade.TOOL }.keys,
+            excluded = grades.filter { (pkg, grade) -> pkg in phoneAndSms || NotificationInsights.isEssential(pkg, grade) }.keys,
             preferred = grades.filterValues { it == AppGrade.LIMIT }.keys,
             listenerConnected = NotificationAccess.isConnected(appContext)
         )
     }
+
+    /** 이 휴대폰의 기본 전화·문자 앱. 목록에 없는 제조사 앱도 제안에서 빼기 위해 씁니다. */
+    private fun defaultPhoneAndSmsPackages(context: Context): Set<String> = setOfNotNull(
+        runCatching { Telephony.Sms.getDefaultSmsPackage(context) }.getOrNull(),
+        runCatching { context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage }.getOrNull()
+    )
 
     fun appLabel(context: Context, packageName: String): String = runCatching {
         val pm = context.packageManager

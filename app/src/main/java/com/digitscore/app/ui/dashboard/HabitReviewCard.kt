@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.sp
 import com.digitscore.app.data.*
 import com.digitscore.app.data.entity.AppWeightEntity
 import com.digitscore.app.i18n.AppLocale
+import com.digitscore.app.i18n.KoreanParticle
 import com.digitscore.app.model.AppCategoryType
 import com.digitscore.app.model.AppUsage
 import com.digitscore.app.service.TrackerForegroundService
@@ -73,8 +74,8 @@ fun HabitReviewCard(
             Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = if (gradesLocked) {
-                        if (english) "Should ${app.appName} be Managed?" else "${app.appName}은 관리 앱에 가깝나요?"
-                    } else if (english) "Manage ${app.appName}?" else "${app.appName}을 관리 앱으로 바꿀까요?",
+                        if (english) "Should ${app.appName} be Managed?" else "${KoreanParticle.topic(app.appName)} 관리 앱에 가깝나요?"
+                    } else if (english) "Manage ${app.appName}?" else "${KoreanParticle.objective(app.appName)} 관리 앱으로 바꿀까요?",
                     fontWeight = FontWeight.Bold,
                     fontSize = DigitsTextSize.emphasis
                 )
