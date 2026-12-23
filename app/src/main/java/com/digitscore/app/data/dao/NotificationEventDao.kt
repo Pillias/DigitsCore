@@ -22,8 +22,9 @@ interface NotificationEventDao {
     @Query("SELECT * FROM notification_events WHERE source = 1 AND removedAt IS NULL")
     suspend fun getOpenListenerEvents(): List<NotificationEventEntity>
 
-    @Query("SELECT MAX(postedAt) FROM notification_events WHERE source = 1 AND keyHash = :keyHash")
-    suspend fun lastPostedAt(keyHash: String): Long?
+    /** 같은 알림 키의 마지막 기록. 사라졌는지(removedAt)까지 봐야 다시 온 알림을 셀 수 있습니다. */
+    @Query("SELECT * FROM notification_events WHERE source = 1 AND keyHash = :keyHash ORDER BY postedAt DESC, id DESC LIMIT 1")
+    suspend fun lastListenerEvent(keyHash: String): NotificationEventEntity?
 
     @Query("SELECT MIN(postedAt) FROM notification_events WHERE source = 1")
     suspend fun firstListenerAt(): Long?

@@ -2,6 +2,8 @@ package com.digitscore.app.data.notifications
 
 import com.digitscore.app.data.entity.AppDailyInteractionEntity
 import com.digitscore.app.data.entity.NotificationEventEntity
+import com.digitscore.app.model.AppCategoryPolicy
+import com.digitscore.app.model.AppGrade
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -53,7 +55,10 @@ data class NotificationReport(
     val start: Long,
     val end: Long,
     val total: Int,
-    /** 이전 같은 길이 기간과 같은 방식으로 센 합계. 기록이 모자라면 null */
+    /**
+     * 이전 같은 길이 기간과 같은 방식으로 센 합계. 기록이 모자라면 null.
+     * 4주처럼 이전 기간이 보관 기간(30일)을 넘으면 최근 절반(2주)과 그 전 절반을 비교합니다([comparesHalves]).
+     */
     val comparableTotal: Int?,
     val previousTotal: Int?,
     val apps: List<AppNotificationStat>,
@@ -65,7 +70,11 @@ data class NotificationReport(
     /** 기록이 시작된 시각(가장 이른 알림) */
     val dataSince: Long?,
     /** 이 기간 중 기록이 있던 날 수(하루 평균의 분모) */
-    val recordedDays: Int = 0
+    val recordedDays: Int = 0,
+    /** 기간 전체가 아니라 최근 절반과 그 전 절반을 비교했는지 */
+    val comparesHalves: Boolean = false,
+    /** 조용한 알림을 빼고 소리·진동 알림끼리 비교했는지 */
+    val comparesSoundOnly: Boolean = false
 )
 
 object NotificationInsights {
@@ -84,8 +93,25 @@ object NotificationInsights {
     /** 후보를 정하려면 이만큼 기록이 쌓여 있어야 합니다 */
     const val MIN_DATA_DAYS = 3
     const val DUPLICATE_WINDOW_MILLIS = 3_000L
+    const val UPDATE_DEBOUNCE_MILLIS = 10_000L
+    const val RETENTION_DAYS = 30
     private const val DAY = 24 * 3_600_000L
     const val LOGICAL_DAY_START_HOUR = 5
+
+    /** 줄이라고 권하지 않을 앱: '필수' 등급과 문자·메신저 */
+    fun isEssential(packageName: String, grade: AppGrade): Boolean =
+        grade == AppGrade.TOOL || AppCategoryPolicy.isMessengerPackage(packageName)
+
+    /**
+     * 알림 접근으로 받은 알림을 새로 셀지 정합니다. [lastPostedAt]·[lastStillShown]은 같은 알림 키의 마지막 기록입니다.
+     * 잇따른 갱신(진행률 등)과, 아직 떠 있는 알림의 소리 없는 갱신은 세지 않습니다.
+     * 지워진 뒤 같은 키로 다시 온 알림은 '한 번만 알림'이어도 새 알림입니다.
+     */
+    fun countsAsNew(lastPostedAt: Long?, lastStillShown: Boolean, onlyAlertOnce: Boolean, postedAt: Long): Boolean = when {
+        lastPostedAt == null -> true
+        postedAt - lastPostedAt < UPDATE_DEBOUNCE_MILLIS -> false
+        else -> !(onlyAlertOnce && lastStillShown)
+    }
 
     fun logicalDate(time: Long, zone: ZoneId): LocalDate =
         Instant.ofEpochMilli(time).atZone(zone).minusHours(LOGICAL_DAY_START_HOUR.toLong()).toLocalDate()
@@ -145,14 +171,17 @@ object NotificationInsights {
         // 이번 기간
         val inPeriod = merged.filter { it.postedAt in start until now }
         val span = (now - start).coerceAtLeast(1L)
-        val prevStart = start - span
-        val retentionStart = now - 30 * DAY
-        val canCompare = dataSince != null && dataSince <= prevStart && prevStart >= retentionStart
+        // 기록은 30일만 보관하므로, 이전 기간이 그보다 앞서면 이 기간을 반으로 나눠 비교합니다(4주 → 최근 2주와 그 전 2주).
+        val halves = start - span < now - RETENTION_DAYS * DAY
+        val halfDays = (span + 2 * DAY - 1) / (2 * DAY)
+        val curStart = if (halves) now - halfDays * DAY else start
+        val prevStart = if (halves) now - 2 * halfDays * DAY else start - span
+        val canCompare = dataSince != null && dataSince <= prevStart
         // 이전 기간 전체를 알림 접근으로 셌을 때만 모든 알림으로 비교하고, 아니면 소리·진동 알림끼리 비교합니다.
         val compareAll = listenerSince != null && listenerSince <= prevStart
         val comparableEvents = if (compareAll) merged else events.filter { it.source == NotificationEventEntity.SOURCE_USAGE_EVENTS }
-        val curComparable = comparableEvents.filter { it.postedAt in start until now }.groupingBy { it.packageName }.eachCount()
-        val prevComparable = comparableEvents.filter { it.postedAt in prevStart until start }.groupingBy { it.packageName }.eachCount()
+        val curComparable = comparableEvents.filter { it.postedAt in curStart until now }.groupingBy { it.packageName }.eachCount()
+        val prevComparable = comparableEvents.filter { it.postedAt in prevStart until curStart }.groupingBy { it.packageName }.eachCount()
 
         val periodDates = run {
             val first = logicalDate(start, zone)
@@ -219,7 +248,11 @@ object NotificationInsights {
             recordedDays = dataSince?.let { since ->
                 val sinceDate = logicalDate(since, zone)
                 days.count { !it.date.isBefore(sinceDate) }
-            } ?: 0
+            } ?: 0,
+            comparesHalves = halves,
+            comparesSoundOnly = !compareAll && merged.any {
+                it.source == NotificationEventEntity.SOURCE_LISTENER && it.postedAt in curStart until now
+            }
         )
     }
 

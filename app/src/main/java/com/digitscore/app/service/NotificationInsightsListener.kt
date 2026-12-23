@@ -6,6 +6,7 @@ import android.service.notification.StatusBarNotification
 import com.digitscore.app.data.DigitsDatabase
 import com.digitscore.app.data.UsageStatsHelper
 import com.digitscore.app.data.entity.NotificationEventEntity
+import com.digitscore.app.data.notifications.NotificationInsights
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -57,9 +58,8 @@ class NotificationInsightsListener : NotificationListenerService() {
             lock.withLock {
                 runCatching {
                     val dao = DigitsDatabase.getInstance(applicationContext).notificationEventDao()
-                    val last = dao.lastPostedAt(hash)
-                    // 같은 알림의 갱신(진행률 등)은 새 알림으로 세지 않습니다.
-                    if (last != null && (onlyAlertOnce || postedAt - last < UPDATE_DEBOUNCE_MILLIS)) return@runCatching
+                    val last = dao.lastListenerEvent(hash)
+                    if (!NotificationInsights.countsAsNew(last?.postedAt, last?.removedAt == null, onlyAlertOnce, postedAt)) return@runCatching
                     dao.insert(
                         NotificationEventEntity(
                             packageName = n.packageName,
@@ -120,7 +120,6 @@ class NotificationInsightsListener : NotificationListenerService() {
     }
 
     companion object {
-        private const val UPDATE_DEBOUNCE_MILLIS = 10_000L
         private const val MAX_CHANNEL_LENGTH = 120
         private val lock = Mutex()
 

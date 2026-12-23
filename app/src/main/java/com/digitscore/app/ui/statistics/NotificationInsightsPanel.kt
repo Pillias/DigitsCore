@@ -144,8 +144,8 @@ fun NotificationInsightsPanel(modifier: Modifier = Modifier) {
         if (report.suggestions.isNotEmpty()) {
             Text(if (english) "Worth cutting down" else "줄여 볼 알림", fontWeight = FontWeight.Bold, fontSize = DigitsTextSize.titleLarge)
             Text(
-                if (english) "Based on the last 7 days. Essential apps such as calls and messages are left out. You decide what to turn off."
-                else "최근 7일 기준입니다. 전화·문자 같은 '필수' 앱은 빼고 보여 줍니다. 끌지는 직접 정합니다.",
+                if (english) "Based on the last 7 days. Calls, messengers and essential apps such as banking are left out. You decide what to turn off."
+                else "최근 7일 기준입니다. 전화·메신저와 은행 같은 '필수' 앱은 빼고 보여 줍니다. 끌지는 직접 정합니다.",
                 fontSize = DigitsTextSize.label, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             report.suggestions.take(5).forEach { stat ->
@@ -219,7 +219,7 @@ fun NotificationInsightsPanel(modifier: Modifier = Modifier) {
 private fun periodWord(period: NotificationPeriod, english: Boolean): String = when (period) {
     NotificationPeriod.TODAY -> if (english) "yesterday at this time" else "어제 이 시각까지"
     NotificationPeriod.WEEK -> if (english) "the 7 days before" else "그 전 7일"
-    NotificationPeriod.FOUR_WEEKS -> if (english) "the 4 weeks before" else "그 전 4주"
+    NotificationPeriod.FOUR_WEEKS -> if (english) "the 2 weeks before" else "그 전 2주"
 }
 
 private fun count(n: Int, english: Boolean) = if (english) "$n" else "${n}회"
@@ -250,12 +250,19 @@ private fun Summary(report: NotificationReport, period: NotificationPeriod, conn
             val diff = cur - prev
             val pct = if (prev > 0) (diff * 100f / prev).roundToInt() else null
             val sign = if (diff > 0) "+" else ""
-            val soundOnly = report.listenerSince != null && cur != report.total
             Text(
                 buildString {
-                    append(if (english) "Compared with ${periodWord(period, english)}: $prev to $cur" else "${periodWord(period, english)} ${prev}회 → ${cur}회")
+                    append(
+                        if (report.comparesHalves) {
+                            if (english) "Last 2 weeks compared with ${periodWord(period, english)}: $prev to $cur"
+                            else "${periodWord(period, english)} ${prev}회 → 최근 2주 ${cur}회"
+                        } else {
+                            if (english) "Compared with ${periodWord(period, english)}: $prev to $cur"
+                            else "${periodWord(period, english)} ${prev}회 → ${cur}회"
+                        }
+                    )
                     if (pct != null) append(" ($sign$pct%)")
-                    if (soundOnly) append(if (english) ", sound and vibration only" else ", 소리·진동 알림끼리 비교")
+                    if (report.comparesSoundOnly) append(if (english) ", sound and vibration only" else ", 소리·진동 알림끼리 비교")
                 },
                 fontSize = DigitsTextSize.label,
                 color = if (diff <= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -497,7 +504,10 @@ private fun AppNotificationDialog(
                 val prev = stat.previousCount
                 val cur = stat.comparableCount
                 if (prev != null && cur != null) {
-                    DetailLine(periodWord(period, english), if (english) "$prev to $cur" else "${prev}회 → ${cur}회")
+                    val word = periodWord(period, english)
+                    val compared = if (period != NotificationPeriod.FOUR_WEEKS) word
+                        else if (english) "Last 2 weeks vs $word" else "$word → 최근 2주"
+                    DetailLine(compared, if (english) "$prev to $cur" else "${prev}회 → ${cur}회")
                 }
                 if (stat.channels.isNotEmpty()) {
                     Text(if (english) "By kind" else "알림 종류별", fontWeight = FontWeight.Bold, fontSize = DigitsTextSize.bodyLarge)

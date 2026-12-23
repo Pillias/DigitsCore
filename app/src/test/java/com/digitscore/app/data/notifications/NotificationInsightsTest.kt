@@ -4,6 +4,7 @@ import com.digitscore.app.data.entity.AppDailyInteractionEntity
 import com.digitscore.app.data.entity.NotificationEventEntity
 import com.digitscore.app.data.entity.NotificationEventEntity.Companion.SOURCE_LISTENER
 import com.digitscore.app.data.entity.NotificationEventEntity.Companion.SOURCE_USAGE_EVENTS
+import com.digitscore.app.model.AppGrade
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -161,5 +162,39 @@ class NotificationInsightsTest {
         val report = build(listOf(usage("shop", now - hour)), interactions = rows)
         assertFalse(report.apps.any { it.packageName == "old.app" })
         assertEquals(report.days.size, report.recordedDays)
+    }
+
+    @Test
+    fun essentialCoversToolGradeAndMessengers() {
+        assertTrue(NotificationInsights.isEssential("com.kakaobank.channel", AppGrade.TOOL))
+        assertTrue(NotificationInsights.isEssential("com.kakao.talk", AppGrade.DAILY))
+        assertTrue(NotificationInsights.isEssential("com.samsung.android.messaging", AppGrade.DAILY))
+        assertFalse(NotificationInsights.isEssential("com.coupang.mobile", AppGrade.LIMIT))
+        assertFalse(NotificationInsights.isEssential("some.news", AppGrade.DAILY))
+    }
+
+    @Test
+    fun repostAfterRemovalCountsEvenWhenAlertingOnlyOnce() {
+        val t = 1_000_000L
+        assertTrue(NotificationInsights.countsAsNew(null, true, true, t))
+        assertTrue(NotificationInsights.countsAsNew(t, false, true, t + hour))
+        assertFalse(NotificationInsights.countsAsNew(t, true, true, t + hour))
+        assertTrue(NotificationInsights.countsAsNew(t, true, false, t + hour))
+        assertFalse(NotificationInsights.countsAsNew(t, false, false, t + 5_000L))
+    }
+
+    @Test
+    fun fourWeeksCompareLastTwoWeeksWithTheTwoBefore() {
+        val today = NotificationInsights.logicalDate(now, zone)
+        val start = NotificationInsights.logicalDayStart(today.minusDays(27), zone)
+        val before = (0 until 9).map { usage("shop", now - 20 * day + it * hour) }
+        val recent = (0 until 3).map { usage("shop", now - 5 * day + it * hour) }
+        val report = build(before + recent + usage("old", now - 29 * day), start = start)
+        assertTrue(report.comparesHalves)
+        assertEquals(9, report.previousTotal)
+        assertEquals(4, report.comparableTotal) // 최근 3개 + 깔아 둔 알림 1개
+        assertFalse(report.comparesSoundOnly)
+        assertFalse(build(before + recent + usage("old", now - 29 * day)).comparesHalves)
+        assertNull(build(recent, start = start).previousTotal)
     }
 }

@@ -78,6 +78,10 @@ DigitsCore: 스크린타임·핸드폰 사용시간
 • 시간별·일별·요일별 지수와 사용 흐름, 앱별 추세를 볼 수 있습니다.
 • 매주 지난주를 정리한 리포트를 받습니다.
 
+■ 알림 정리
+• 앱마다 알림이 하루 몇 번 오는지 보고, 너무 많이 오거나 거의 열어 보지 않는 알림을 찾아 줍니다.
+• 그 앱의 알림 설정을 바로 열어 드립니다. 끌지는 직접 정합니다.
+
 ■ 위젯과 상태바
 • 앱을 열지 않아도 상태바와 홈 화면 위젯으로 지금 지수를 확인합니다.
 • 밝은·어두운 테마, 한국어·영어를 지원합니다.
@@ -91,6 +95,7 @@ DigitsCore: 스크린타임·핸드폰 사용시간
 • 사용 정보 접근(필수): 어떤 앱을 얼마나 썼는지 계산합니다.
 • 알림(선택): 상태바에 지수를 표시합니다.
 • 다른 앱 위에 표시(선택): 화면 신호등에만 씁니다.
+• 알림 접근(선택): 조용한 알림까지 세고 쌓인 알림을 치울 때만 씁니다. 앱·시각·알림 종류만 쓰고 제목과 내용은 읽지 않으며, 기기 밖으로 보내지 않습니다.
 
 DigitsCore는 의료용 앱이 아닙니다. 코어 지수는 스마트폰 사용 습관을 돌아보기 위한 참고 지표입니다.
 
@@ -150,6 +155,10 @@ The name carries two meanings: the Score of a digital detox, and the Core of you
 • Hourly, daily and weekday views of your index and usage, plus per-app trends.
 • A weekly report sums up the week before.
 
+■ Notification cleanup
+• See how many notifications each app sends a day, and find the ones that come too often or that you rarely open.
+• Jump straight to that app's notification settings. You decide what to turn off.
+
 ■ Widgets and status bar
 • See your index in the status bar and on home-screen widgets without opening the app.
 • Light and dark themes, English and Korean.
@@ -163,6 +172,7 @@ The name carries two meanings: the Score of a digital detox, and the Core of you
 • Usage access (required): to calculate which apps you used and for how long.
 • Notifications (optional): to show your index in the status bar.
 • Display over other apps (optional): only for the screen-edge light.
+• Notification access (optional): only to count silent notifications and clear piled-up ones. It uses the app, time and notification type, never reads titles or contents, and sends nothing off your phone.
 
 DigitsCore is not a medical app. The Core Index is a reference for reflecting on your phone habits.
 
