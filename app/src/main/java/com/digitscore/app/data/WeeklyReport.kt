@@ -54,7 +54,10 @@ data class WeeklyReportData(
 
     // 6. 지수 중심 요약: 직전 4주 평균 대비 차이, 지수를 움직인 이유(하루 평균 P)
     val scoreDiffVsPriorFourWeeks: Double? = null,
-    val causeBreakdownPerDay: CoreIndexBreakdown? = null
+    val causeBreakdownPerDay: CoreIndexBreakdown? = null,
+
+    // 7. 하루 평균 알림 수와 그 전 주 대비 차이 (기록이 모자라면 null)
+    val notifications: com.digitscore.app.data.notifications.NotificationWeek? = null
 )
 
 object WeeklyReportCalculator {

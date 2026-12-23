@@ -34,8 +34,9 @@ class NotificationInsightsTest {
         start: Long = weekStart,
         excluded: Set<String> = emptySet(),
         preferred: Set<String> = emptySet(),
-        listenerConnected: Boolean = false
-    ) = NotificationInsights.build(events + seed, starts, interactions, start, now, zone, excluded, preferred, listenerConnected)
+        listenerConnected: Boolean = false,
+        settingsOpenedAt: Map<String, Long> = emptyMap()
+    ) = NotificationInsights.build(events + seed, starts, interactions, start, now, zone, excluded, preferred, listenerConnected, settingsOpenedAt)
 
     @Test
     fun mergeDropsUsageEventsThatListenerAlsoSaw() {
@@ -196,5 +197,101 @@ class NotificationInsightsTest {
         assertFalse(report.comparesSoundOnly)
         assertFalse(build(before + recent + usage("old", now - 29 * day)).comparesHalves)
         assertNull(build(recent, start = start).previousTotal)
+    }
+
+    private fun ignoredShop() = (0 until 12).map { usage("shop", weekStart + it * 12 * hour) }
+
+    @Test
+    fun suggestionRestsForSevenDaysAfterOpeningSettings() {
+        val report = build(ignoredShop(), settingsOpenedAt = mapOf("shop" to now - 6 * day))
+        assertTrue(report.suggestions.none { it.packageName == "shop" })
+        assertTrue(report.apps.any { it.packageName == "shop" })
+        assertEquals(1, report.pausedCount)
+    }
+
+    @Test
+    fun suggestionReturnsAfterTheRest() {
+        val report = build(ignoredShop(), settingsOpenedAt = mapOf("shop" to now - 7 * day))
+        assertTrue(report.suggestions.any { it.packageName == "shop" })
+        assertEquals(0, report.pausedCount)
+    }
+
+    private fun every(pkg: String, from: Long, count: Int, step: Long) = (0 until count).map { usage(pkg, from + it * step) }
+
+    @Test
+    fun effectComparesTheSameNumberOfDays() {
+        val opened = now - 4 * day
+        val events = listOf(usage("seed", now - 20 * day)) +
+            every("shop", opened - 4 * day, 40, 2 * hour) + usage("shop", opened - 6 * day) + usage("shop", now - hour)
+        assertEquals(
+            listOf(NotificationEffect("shop", 4, 40, 1, false)),
+            NotificationInsights.effects(events, mapOf("shop" to opened), now)
+        )
+    }
+
+    @Test
+    fun effectUsesTheLatestWeekOnceSevenDaysPassed() {
+        val opened = now - 10 * day
+        val events = listOf(usage("seed", now - 20 * day)) +
+            every("shop", opened - 7 * day, 84, 2 * hour) + usage("shop", opened + hour) + every("shop", now - 3 * day, 3, hour)
+        assertEquals(
+            listOf(NotificationEffect("shop", 7, 84, 3, false)),
+            NotificationInsights.effects(events, mapOf("shop" to opened), now)
+        )
+    }
+
+    @Test
+    fun effectWaitsThreeDaysAndNeedsRecordsBefore() {
+        val before = listOf(usage("seed", now - 20 * day)) + every("shop", now - 8 * day, 40, 2 * hour)
+        assertTrue(NotificationInsights.effects(before, mapOf("shop" to now - 2 * day), now).isEmpty())
+        // 설정을 열기 이틀 전부터만 기록이 있음
+        val short = every("shop", now - 6 * day, 20, 2 * hour)
+        assertTrue(NotificationInsights.effects(short, mapOf("shop" to now - 4 * day), now).isEmpty())
+    }
+
+    @Test
+    fun effectIsHiddenWhenBarelyReducedOrTooOld() {
+        val opened = now - 7 * day
+        val same = listOf(usage("seed", now - 20 * day)) + every("shop", opened - 5 * day, 10, hour) + every("shop", opened + day, 9, hour)
+        assertTrue(NotificationInsights.effects(same, mapOf("shop" to opened), now).isEmpty())
+        val old = now - 22 * day
+        val gone = listOf(usage("seed", now - 29 * day - 12 * hour)) + every("shop", old - 5 * day, 40, hour)
+        assertTrue(NotificationInsights.effects(gone, mapOf("shop" to old), now).isEmpty())
+    }
+
+    @Test
+    fun effectComparesSoundNotificationsWhenAccessWasTurnedOnLater() {
+        val opened = now - 7 * day
+        val events = listOf(usage("seed", now - 20 * day)) + every("shop", opened - 5 * day, 20, hour) +
+            usage("shop", now - 2 * day) + (0 until 15).map { listener("shop", now - day + it * hour) }
+        assertEquals(
+            listOf(NotificationEffect("shop", 7, 20, 1, true)),
+            NotificationInsights.effects(events, mapOf("shop" to opened), now)
+        )
+    }
+
+    private val monday = java.time.LocalDate.of(2026, 12, 7)
+    private val mondayStart get() = NotificationInsights.logicalDayStart(monday, zone)
+
+    @Test
+    fun weekAveragesPerDayAndComparesWithTheWeekBefore() {
+        val events = every("a", mondayStart - 7 * day, 140, hour) + every("a", mondayStart, 70, 2 * hour)
+        assertEquals(NotificationWeek(10, -10, false), NotificationInsights.week(events, monday, zone))
+    }
+
+    @Test
+    fun weekHasNoComparisonWithoutEnoughRecords() {
+        // 화요일 낮부터 기록: 수~일 5일만 온전한 날
+        val events = every("a", mondayStart + day + 6 * hour, 6, hour) + every("a", mondayStart + 2 * day, 50, 2 * hour)
+        assertEquals(NotificationWeek(10, null, false), NotificationInsights.week(events, monday, zone))
+        assertNull(NotificationInsights.week(listOf(usage("a", mondayStart + 5 * day)), monday, zone))
+        assertNull(NotificationInsights.week(emptyList(), monday, zone))
+    }
+
+    @Test
+    fun weekComparesSoundNotificationsWhenAccessWasTurnedOnDuringIt() {
+        val events = every("a", mondayStart - 7 * day, 70, 2 * hour) + every("a", mondayStart, 35, 4 * hour) +
+            (0 until 100).map { listener("b", mondayStart + 3 * day + it * 60_000L) }
+        assertEquals(NotificationWeek(5, -5, true), NotificationInsights.week(events, monday, zone))
     }
 }

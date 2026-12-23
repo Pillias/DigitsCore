@@ -42,8 +42,9 @@ object NotificationAccess {
         start(context, detail, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
     }
 
-    /** 그 앱의 Android 알림 설정 */
+    /** 그 앱의 Android 알림 설정. 연 시각을 남겨 제안을 쉬고 효과를 비교합니다. */
     fun openAppSettings(context: Context, packageName: String) {
+        NotificationCutStore.markOpened(context, packageName)
         start(
             context,
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
@@ -53,6 +54,7 @@ object NotificationAccess {
 
     /** 그 앱의 알림 종류(채널) 설정. 실패하면 앱 알림 설정으로 갑니다. */
     fun openChannelSettings(context: Context, packageName: String, channelId: String) {
+        NotificationCutStore.markOpened(context, packageName)
         start(
             context,
             Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)

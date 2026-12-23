@@ -7,6 +7,7 @@ import com.digitscore.app.model.AppGrade
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.roundToInt
 
 /** 쓸데없는 알림 후보. 기준은 docs/NOTIFICATION_INSIGHTS.md 2절 */
 enum class NotificationCandidate {
@@ -51,6 +52,12 @@ data class AppNotificationStat(
 
 data class NotificationDay(val date: LocalDate, val count: Int, val allNotifications: Boolean)
 
+/** 알림 설정을 연 앱의 알림이 얼마나 줄었는지. 같은 길이([days]일)끼리 비교합니다. */
+data class NotificationEffect(val packageName: String, val days: Int, val before: Int, val after: Int, val soundOnly: Boolean)
+
+/** 주간 리포트의 알림 한 줄. [diffPerDay]는 그 전 주와 비교할 기록이 모자라면 null */
+data class NotificationWeek(val perDay: Int, val diffPerDay: Int?, val soundOnly: Boolean)
+
 data class NotificationReport(
     val start: Long,
     val end: Long,
@@ -74,7 +81,11 @@ data class NotificationReport(
     /** 기간 전체가 아니라 최근 절반과 그 전 절반을 비교했는지 */
     val comparesHalves: Boolean = false,
     /** 조용한 알림을 빼고 소리·진동 알림끼리 비교했는지 */
-    val comparesSoundOnly: Boolean = false
+    val comparesSoundOnly: Boolean = false,
+    /** 설정을 연 뒤 알림이 줄어든 앱, 많이 줄어든 순 */
+    val effects: List<NotificationEffect> = emptyList(),
+    /** 알림 설정을 연 지 얼마 안 돼 제안을 쉬는 앱 수 */
+    val pausedCount: Int = 0
 )
 
 object NotificationInsights {
@@ -95,6 +106,15 @@ object NotificationInsights {
     const val DUPLICATE_WINDOW_MILLIS = 3_000L
     const val UPDATE_DEBOUNCE_MILLIS = 10_000L
     const val RETENTION_DAYS = 30
+    /** 알림 설정을 연 앱은 이만큼 제안을 쉽니다. 7일 기준 후보가 모두 설정을 연 뒤 기록으로 바뀌는 때와 같습니다. */
+    const val SUGGESTION_REST_DAYS = 7
+    const val EFFECT_MIN_DAYS = 3
+    const val EFFECT_MAX_DAYS = 7
+    /** 설정을 연 뒤 이만큼 지나면 효과를 더 보여 주지 않습니다. */
+    const val EFFECT_SHOWN_DAYS = 21
+    /** 이만큼 넘게 남아 있으면 줄었다고 하지 않습니다. */
+    const val EFFECT_MAX_REMAINING = 0.7f
+    const val WEEK_MIN_DAYS = 3
     private const val DAY = 24 * 3_600_000L
     const val LOGICAL_DAY_START_HOUR = 5
 
@@ -151,6 +171,7 @@ object NotificationInsights {
      * @param excluded 제안에서 뺄 앱('필수' 등급)
      * @param preferred 먼저 제안할 앱('관리' 등급)
      * @param listenerConnected 알림 접근이 지금 연결돼 있는지
+     * @param settingsOpenedAt 알림 설정을 연 앱과 시각([NotificationCutStore])
      */
     fun build(
         events: List<NotificationEventEntity>,
@@ -161,7 +182,8 @@ object NotificationInsights {
         zone: ZoneId,
         excluded: Set<String> = emptySet(),
         preferred: Set<String> = emptySet(),
-        listenerConnected: Boolean = false
+        listenerConnected: Boolean = false,
+        settingsOpenedAt: Map<String, Long> = emptyMap()
     ): NotificationReport {
         val merged = merge(events)
         val listenerSince = events.filter { it.source == NotificationEventEntity.SOURCE_LISTENER }.minOfOrNull { it.postedAt }
@@ -220,7 +242,9 @@ object NotificationInsights {
             )
         }.sortedWith(compareByDescending<AppNotificationStat> { it.count }.thenByDescending { it.notificationUnlocks })
 
-        val suggestions = candidateFlags.filter { (pkg, flags) -> flags.isNotEmpty() && pkg !in excluded }.keys
+        val resting = settingsOpenedAt.filterValues { now - it < SUGGESTION_REST_DAYS * DAY }.keys
+        val wanted = candidateFlags.filter { (pkg, flags) -> flags.isNotEmpty() && pkg !in excluded }.keys
+        val suggestions = (wanted - resting)
             .map { pkg -> apps.firstOrNull { it.packageName == pkg } ?: statFor(pkg, merged, starts, now, candidateFlags[pkg].orEmpty()) }
             .sortedWith(compareByDescending<AppNotificationStat> { it.packageName in preferred }.thenByDescending { it.count })
 
@@ -252,7 +276,9 @@ object NotificationInsights {
             comparesHalves = halves,
             comparesSoundOnly = !compareAll && merged.any {
                 it.source == NotificationEventEntity.SOURCE_LISTENER && it.postedAt in curStart until now
-            }
+            },
+            effects = effects(events, settingsOpenedAt, now),
+            pausedCount = (wanted intersect resting).size
         )
     }
 
@@ -279,6 +305,47 @@ object NotificationInsights {
             if (sortedStarts[mid] <= postedAt) lo = mid + 1 else hi = mid
         }
         return lo < sortedStarts.size && sortedStarts[lo] <= postedAt + OPEN_WINDOW_MILLIS
+    }
+
+    /** [from]부터 같은 방식으로 센 알림. 알림 접근이 그 뒤에 켜졌으면 소리·진동 알림끼리만 셉니다(두 번째 값 true). */
+    private fun sameBasis(events: List<NotificationEventEntity>, from: Long): Pair<List<NotificationEventEntity>, Boolean> {
+        val listenerSince = events.filter { it.source == NotificationEventEntity.SOURCE_LISTENER }.minOfOrNull { it.postedAt }
+        if (listenerSince == null || listenerSince <= from) return merge(events) to false
+        return events.filter { it.source == NotificationEventEntity.SOURCE_USAGE_EVENTS } to true
+    }
+
+    /** 알림 설정을 연 앱마다, 열기 전과 최근의 같은 날 수(3~7일)를 비교해 뚜렷이 줄어든 것만 돌려줍니다. */
+    fun effects(events: List<NotificationEventEntity>, settingsOpenedAt: Map<String, Long>, now: Long): List<NotificationEffect> {
+        val dataSince = events.minOfOrNull { it.postedAt } ?: return emptyList()
+        return settingsOpenedAt.mapNotNull { (pkg, openedAt) ->
+            val sinceOpened = (now - openedAt) / DAY
+            if (sinceOpened > EFFECT_SHOWN_DAYS) return@mapNotNull null
+            val days = minOf(sinceOpened, (openedAt - dataSince) / DAY, EFFECT_MAX_DAYS.toLong())
+            if (days < EFFECT_MIN_DAYS) return@mapNotNull null
+            val beforeStart = openedAt - days * DAY
+            val (counted, soundOnly) = sameBasis(events, beforeStart)
+            val mine = counted.filter { it.packageName == pkg }
+            val before = mine.count { it.postedAt in beforeStart until openedAt }
+            val after = mine.count { it.postedAt in now - days * DAY until now }
+            if (before == 0 || after > before * EFFECT_MAX_REMAINING) null
+            else NotificationEffect(pkg, days.toInt(), before, after, soundOnly)
+        }.sortedByDescending { it.before - it.after }
+    }
+
+    /** [weekStart](월요일)부터 7일의 하루 평균 알림 수와 그 전 주 대비 차이. 온전히 기록한 날이 3일은 있어야 합니다. */
+    fun week(events: List<NotificationEventEntity>, weekStart: LocalDate, zone: ZoneId): NotificationWeek? {
+        val dataSince = events.minOfOrNull { it.postedAt } ?: return null
+        fun recordedDays(first: LocalDate) = (0L until 7L).map { first.plusDays(it) }.filter { logicalDayStart(it, zone) >= dataSince }
+        fun perDay(counted: List<NotificationEventEntity>, days: List<LocalDate>): Int {
+            val dates = days.toSet()
+            return (counted.count { logicalDate(it.postedAt, zone) in dates }.toFloat() / days.size).roundToInt()
+        }
+        val current = recordedDays(weekStart)
+        if (current.size < WEEK_MIN_DAYS) return null
+        val previous = recordedDays(weekStart.minusDays(7)).takeIf { it.size >= WEEK_MIN_DAYS }
+        val (counted, soundOnly) = sameBasis(events, logicalDayStart((previous ?: current).first(), zone))
+        val average = perDay(counted, current)
+        return NotificationWeek(average, previous?.let { average - perDay(counted, it) }, soundOnly)
     }
 
     /** 최근 7일 기준 앱별 후보 */
