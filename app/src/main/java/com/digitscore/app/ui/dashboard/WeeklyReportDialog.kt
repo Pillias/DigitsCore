@@ -76,6 +76,10 @@ fun WeeklyReportDialog(
                 stopForTodayCount = stopToday,
                 weekImpacts = weekImpacts,
                 isManaged = { it in managedPkgs }
+            ).copy(
+                notifications = runCatching {
+                    com.digitscore.app.data.notifications.NotificationInsightsRepository.loadWeek(context, range.first)
+                }.getOrNull()
             )
         }
         isLoading = false
@@ -322,6 +326,24 @@ fun WeeklyReportDialog(
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                         Text(text = if (isEn) "Change vs Prior Week" else "지난주 대비 변화", fontSize = DigitsTextSize.caption, color = MaterialTheme.colorScheme.outline)
                                         Text(text = "$prefix${diff}${com.digitscore.app.i18n.countUnit()}", fontSize = DigitsTextSize.caption, fontWeight = FontWeight.Bold, color = diffColor)
+                                    }
+                                }
+                                report.notifications?.let { n ->
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text(
+                                            text = if (n.soundOnly) (if (isEn) "Daily Notifications (sound)" else "하루 알림 (소리·진동)")
+                                            else (if (isEn) "Daily Notifications" else "하루 알림"),
+                                            fontSize = DigitsTextSize.body
+                                        )
+                                        Text(text = "${n.perDay}${com.digitscore.app.i18n.countUnit()}", fontSize = DigitsTextSize.body, fontWeight = FontWeight.Bold)
+                                    }
+                                    n.diffPerDay?.let { diff ->
+                                        val prefix = if (diff >= 0) "+" else ""
+                                        val diffColor = if (diff <= 0) ScoreGreenText else ScoreRedText
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                            Text(text = if (isEn) "Change vs Prior Week" else "지난주 대비 변화", fontSize = DigitsTextSize.caption, color = MaterialTheme.colorScheme.outline)
+                                            Text(text = "$prefix${diff}${com.digitscore.app.i18n.countUnit()}", fontSize = DigitsTextSize.caption, fontWeight = FontWeight.Bold, color = diffColor)
+                                        }
                                     }
                                 }
                             }

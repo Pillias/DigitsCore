@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.digitscore.app.data.entity.NotificationEventEntity
+import com.digitscore.app.data.notifications.NotificationCutStore
 import com.digitscore.app.data.notifications.NotificationInsightsRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -48,6 +49,30 @@ class NotificationInsightsRepositoryTest {
             assertFalse("$pkg 제안에서 빠져야 합니다", pkg in suggested)
         }
         assertTrue("com.coupang.mobile" in suggested)
+    }
+
+    @Test
+    fun openingSettingsRestsTheSuggestionAndShowsTheEffect() = runBlocking {
+        val now = System.currentTimeMillis()
+        val pkg = "com.google.android.youtube" // 에뮬레이터에 깔려 있는 관리 앱
+        val saved = NotificationCutStore.all(context, now)
+        try {
+            NotificationCutStore.clearAll(context)
+            repeat(48) { add(pkg, now - (it * 2L + 97) * hour) } // 4~8일 전
+            repeat(12) { add(pkg, now - (it + 1L) * hour) }
+            val start = now - 7 * 24 * hour
+            assertTrue(NotificationInsightsRepository.load(context, start, now).suggestions.any { it.packageName == pkg })
+
+            NotificationCutStore.markOpened(context, pkg, now - 4 * 24 * hour)
+            val report = NotificationInsightsRepository.load(context, start, now)
+            assertFalse(report.suggestions.any { it.packageName == pkg })
+            val effect = report.effects.first { it.packageName == pkg }
+            assertEquals(12, effect.after)
+            assertTrue(effect.before > effect.after)
+        } finally {
+            NotificationCutStore.clearAll(context)
+            saved.forEach { (p, at) -> NotificationCutStore.markOpened(context, p, at) }
+        }
     }
 
     @Test

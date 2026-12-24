@@ -55,6 +55,7 @@ import com.digitscore.app.data.notifications.NotificationAccess
 import com.digitscore.app.data.notifications.NotificationCandidate
 import com.digitscore.app.data.notifications.NotificationInsights
 import com.digitscore.app.data.notifications.NotificationInsightsRepository
+import com.digitscore.app.data.notifications.NotificationEffect
 import com.digitscore.app.data.notifications.NotificationReport
 import com.digitscore.app.i18n.AppLocale
 import com.digitscore.app.ui.theme.DigitsShape
@@ -103,7 +104,7 @@ fun NotificationInsightsPanel(modifier: Modifier = Modifier) {
             val today = NotificationInsights.logicalDate(now, zone)
             val start = NotificationInsights.logicalDayStart(today.minusDays((period.days - 1).toLong()), zone)
             val report = NotificationInsightsRepository.load(context, start, now)
-            val pkgs = (report.apps + report.suggestions).map { it.packageName }.toSet()
+            val pkgs = ((report.apps + report.suggestions).map { it.packageName } + report.effects.map { it.packageName }).toSet()
             Loaded(
                 report,
                 pkgs.associateWith { NotificationInsightsRepository.appLabel(context, it) },
@@ -141,6 +142,21 @@ fun NotificationInsightsPanel(modifier: Modifier = Modifier) {
         Summary(report, period, data.connected, english)
         if (period != NotificationPeriod.TODAY && report.days.size > 1) DayBars(report, english)
 
+        if (report.effects.isNotEmpty()) {
+            Text(if (english) "Fewer notifications" else "줄어든 알림", fontWeight = FontWeight.Bold, fontSize = DigitsTextSize.titleLarge)
+            Column(
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tile, DigitsShape.md).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                report.effects.take(5).forEach { EffectRow(it, data.labels[it.packageName] ?: it.packageName, english) }
+                Text(
+                    if (english) "Before you opened the app's notification settings, compared with the latest days."
+                    else "알림 설정을 열기 전과 최근을 같은 날 수로 비교합니다.",
+                    fontSize = DigitsTextSize.caption, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
         if (report.suggestions.isNotEmpty()) {
             Text(if (english) "Worth cutting down" else "줄여 볼 알림", fontWeight = FontWeight.Bold, fontSize = DigitsTextSize.titleLarge)
             Text(
@@ -157,6 +173,13 @@ fun NotificationInsightsPanel(modifier: Modifier = Modifier) {
             Text(
                 if (english) "Suggestions appear after about 3 days of records."
                 else "알림 기록이 3일쯤 쌓이면 줄여 볼 알림을 골라 드립니다.",
+                fontSize = DigitsTextSize.label, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (report.pausedCount > 0) {
+            Text(
+                if (english) "Not suggesting ${report.pausedCount} ${if (report.pausedCount == 1) "app" else "apps"} for 7 days after you opened the settings."
+                else "알림 설정을 연 앱 ${report.pausedCount}개는 7일 동안 제안하지 않습니다.",
                 fontSize = DigitsTextSize.label, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -362,6 +385,24 @@ private fun SuggestionRow(stat: AppNotificationStat, label: String, english: Boo
             Text(reasonLine(stat, english), fontSize = DigitsTextSize.label, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         TextButton(onClick = onTurnOff) { Text(if (english) "Turn off" else "알림 끄기", fontWeight = FontWeight.Bold) }
+    }
+}
+
+@Composable
+private fun EffectRow(effect: NotificationEffect, label: String, english: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(label, fontSize = DigitsTextSize.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                (if (english) "Per ${effect.days} days" else "${effect.days}일 기준") +
+                    if (effect.soundOnly) (if (english) ", sound and vibration only" else ", 소리·진동 알림") else "",
+                fontSize = DigitsTextSize.caption, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(
+            if (english) "${effect.before} to ${effect.after}" else "${effect.before}회 → ${effect.after}회",
+            fontSize = DigitsTextSize.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary
+        )
     }
 }
 

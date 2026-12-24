@@ -8,6 +8,7 @@ import com.digitscore.app.data.UsageStatsHelper
 import com.digitscore.app.model.AppCategoryPolicy
 import com.digitscore.app.model.AppGrade
 import kotlinx.coroutines.flow.firstOrNull
+import java.time.LocalDate
 import java.time.ZoneId
 
 /** 기기 안 기록으로 알림 정리 보고서를 만듭니다. */
@@ -47,9 +48,22 @@ object NotificationInsightsRepository {
             zone = zone,
             excluded = grades.filter { (pkg, grade) -> pkg in phoneAndSms || NotificationInsights.isEssential(pkg, grade) }.keys,
             preferred = grades.filterValues { it == AppGrade.LIMIT }.keys,
-            listenerConnected = NotificationAccess.isConnected(appContext)
+            listenerConnected = NotificationAccess.isConnected(appContext),
+            // 지운 앱은 알림이 없는 게 당연하므로 효과로 보여 주지 않습니다.
+            settingsOpenedAt = NotificationCutStore.all(appContext, now).filterKeys { isInstalled(appContext, it) }
         )
     }
+
+    /** 주간 리포트용. [weekStart]는 그 주 월요일 */
+    suspend fun loadWeek(context: Context, weekStart: LocalDate): NotificationWeek? {
+        val zone = ZoneId.systemDefault()
+        val dao = DigitsDatabase.getInstance(context.applicationContext).notificationEventDao()
+        val end = NotificationInsights.logicalDayStart(weekStart.plusDays(7), zone)
+        return NotificationInsights.week(dao.getBetween(end - NotificationInsights.RETENTION_DAYS * DAY, end), weekStart, zone)
+    }
+
+    private fun isInstalled(context: Context, packageName: String): Boolean =
+        runCatching { context.packageManager.getApplicationInfo(packageName, 0) }.isSuccess
 
     /** 이 휴대폰의 기본 전화·문자 앱. 목록에 없는 제조사 앱도 제안에서 빼기 위해 씁니다. */
     private fun defaultPhoneAndSmsPackages(context: Context): Set<String> = setOfNotNull(
