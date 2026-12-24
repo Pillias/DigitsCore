@@ -36,7 +36,8 @@ DigitsCore가 처음으로 인터넷을 쓰는 기능입니다. **기본 꺼짐*
   "streakBucket": "7-13",
   "usagePeriod": "30+",
   "quality": { "coveragePct": 96, "imported": false },
-  "device": { "maker": "samsung", "android": 15, "model": 6, "app": "1.1.0" }
+  "device": { "maker": "samsung", "android": 15, "model": 6, "app": "1.1.0" },
+  "appUse": { "opens": 3, "min": 4, "widget": true, "widgetTaps": 1 }
 }
 ```
 
@@ -54,6 +55,8 @@ DigitsCore가 처음으로 인터넷을 쓰는 기능입니다. **기본 꺼짐*
 | `quality.coveragePct` | 0~100 | 측정이 이어진 비율. 낮은 날은 서버가 평균에서 뺍니다 |
 | `quality.imported` | 참거짓 | 지난 기록을 불러와 복원한 날 |
 | `device.maker` | `samsung`·`google`·`xiaomi`·`other` | 기기 모델명은 보내지 않습니다 |
+| `appUse.opens`, `appUse.min` | 정수 | 그날 이 앱을 연 횟수와 쓴 시간(분, 반올림). 1.1.6부터. 사람들이 매일 다시 오는지, 점수가 나쁜 날 다음 날에도 여는지 보기 위함 |
+| `appUse.widget`, `appUse.widgetTaps` | 참거짓, 정수 | 보내는 시점에 이 앱 위젯이 홈 화면에 있는지, 그날 위젯을 눌러 앱을 연 횟수. 위젯만 보는 사람과 떠난 사람을 구분하기 위함 |
 
 **보내지 않는 것**: 앱 이름·패키지, 앱별 시간, 시각 단위 사용 기록, 위치, 기기 모델명, 이메일·전화·계정·광고 ID, 정확한 나이.
 

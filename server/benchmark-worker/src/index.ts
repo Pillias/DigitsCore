@@ -103,6 +103,7 @@ const UPSERT_COLUMNS = [
   "managed_min", "screen_min", "unlocks", "unlock_effect", "longest_rest_min",
   "goal_set", "goals_met", "streak_bucket", "usage_period", "coverage_pct", "imported",
   "maker", "android", "model_version", "app_version",
+  "app_opens", "app_min", "widget", "widget_taps",
 ];
 
 const UPSERT_SQL =
@@ -118,6 +119,7 @@ function upsertValues(r: DailyRow): (string | number | null)[] {
     r.managedMin, r.screenMin, r.unlocks, r.unlockEffect, r.longestRestMin,
     r.goalSet ? 1 : 0, r.goalsMet, r.streakBucket, r.usagePeriod, r.coveragePct, r.imported ? 1 : 0,
     r.maker, r.android, r.modelVersion, r.appVersion,
+    r.appOpens, r.appMin, r.widget === null ? null : r.widget ? 1 : 0, r.widgetTaps,
   ];
 }
 

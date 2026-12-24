@@ -19,6 +19,8 @@ interface StatisticsDao {
     suspend fun allUsage(): List<UsageHourEntity>
     @Query("SELECT * FROM usage_hourly WHERE hour >= :start AND packageName = ''")
     suspend fun deviceUsageSince(start: Long): List<UsageHourEntity>
+    @Query("SELECT * FROM usage_hourly WHERE hour >= :start AND hour < :end AND packageName = :pkg")
+    suspend fun packageUsageBetween(start: Long, end: Long, pkg: String): List<UsageHourEntity>
     @Query("SELECT * FROM score_hourly ORDER BY hour")
     suspend fun allScores(): List<ScoreHourEntity>
     @Query("SELECT * FROM score_impact_hourly ORDER BY hour")

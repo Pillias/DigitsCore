@@ -225,7 +225,7 @@ private data class WidgetPalette(
 private fun WidgetSurface(style: WidgetBackgroundStyle, palette: WidgetPalette, compact: Boolean, content: @Composable () -> Unit) {
     var modifier = GlanceModifier.fillMaxSize().background(palette.background)
     if (style != WidgetBackgroundStyle.TRANSPARENT) modifier = modifier.cornerRadius(18.dp)
-    modifier = modifier.padding(if (compact) 4.dp else 12.dp).clickable(actionStartActivity<MainActivity>())
+    modifier = modifier.padding(if (compact) 4.dp else 12.dp).clickable(actionStartActivity<MainActivity>(androidx.glance.action.actionParametersOf(WidgetUseStore.FROM_WIDGET to true)))
     Column(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) { content() }
 }
 
