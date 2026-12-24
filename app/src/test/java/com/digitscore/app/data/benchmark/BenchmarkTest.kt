@@ -72,16 +72,21 @@ class DailySummaryTest {
             UsageHourEntity(dayStart + 9 * hour, "", "", usageMillis = 44 * 60_000L, managedMillis = 24 * 60_000L, unlocks = 5),
             UsageHourEntity(dayStart + 10 * hour, "", "", usageMillis = 30 * 60_000L, managedMillis = 0, unlocks = 3),
             // 앱별 행은 요약에 들어가지 않습니다.
-            UsageHourEntity(dayStart + 9 * hour, "com.netflix.mediaclient", "Netflix", usageMillis = 999 * 60_000L, managedMillis = 999 * 60_000L)
+            UsageHourEntity(dayStart + 9 * hour, "com.netflix.mediaclient", "Netflix", usageMillis = 999 * 60_000L, managedMillis = 999 * 60_000L),
+            // 이 앱 자체 사용은 열기 횟수와 분으로만 들어갑니다.
+            UsageHourEntity(dayStart + 9 * hour, "com.digitscore.app", "DigitsCore", usageMillis = 150_000L, opens = 2),
+            UsageHourEntity(dayStart + 22 * hour, "com.digitscore.app", "DigitsCore", usageMillis = 60_000L, opens = 1)
         ),
         impacts: List<ScoreImpactHourEntity> = listOf(
             ScoreImpactHourEntity(dayStart + 9 * hour, "", observedMillis = 12 * hour, firstAt = 0, lastAt = 0),
             ScoreImpactHourEntity(dayStart + 9 * hour, StatisticsStore.UNLOCK_IMPACT_KEY, loss = 1.26, recovery = 0.1, firstAt = 0, lastAt = 0)
-        )
+        ),
+        includeAppUse: Boolean = true
     ) = DailySummary.build(
         pid = "pid", date = date, zone = zone, profile = BenchmarkProfile(lifestyle = Lifestyle.WORKER),
         scoreHours = scores, usageHours = usage, impacts = impacts, longestRestMinutes = 124,
-        goalSet = true, goalsMet = 2, streak = 9, daysSinceFirstRecord = 40, imported = false, device = device
+        goalSet = true, goalsMet = 2, streak = 9, daysSinceFirstRecord = 40, imported = false, device = device,
+        ownPackage = "com.digitscore.app", widgetPlaced = true, widgetTaps = 4, includeAppUse = includeAppUse
     )
 
     @Test
@@ -104,6 +109,8 @@ class DailySummaryTest {
         assertEquals(20, s.managedMinutes) // 24 → 20
         assertEquals(70, s.screenMinutes) // 74 → 70
         assertEquals(8, s.unlocks)
+        // 이 앱: 2+1회, 2.5+1min → 4min(반올림), 위젯은 받은 값 그대로
+        assertEquals(DailySummary.AppUse(opens = 3, minutes = 4, widgetPlaced = true, widgetTaps = 4), s.appUse)
         assertEquals(-1.2, s.unlockEffect, 1e-9)
         assertEquals(120, s.longestRestMinutes)
         assertEquals(50, s.coveragePct)
@@ -111,6 +118,14 @@ class DailySummaryTest {
         assertEquals("30+", s.usagePeriod)
         assertEquals(DayType.WEEKDAY, s.dayType)
         assertEquals(540, s.tzOffsetMinutes)
+    }
+
+    @Test
+    fun leavesOutAppUseForThoseWhoJoinedBeforeItWasExplained() {
+        val s = requireNotNull(build(includeAppUse = false))
+        assertNull(s.appUse)
+        assertFalse(s.toJson().has("appUse"))
+        assertEquals(80, s.finalScore)
     }
 
     @Test
@@ -126,12 +141,14 @@ class DailySummaryTest {
         assertEquals(
             setOf(
                 "schema", "pid", "date", "tzOffsetMin", "dayType", "profile", "score", "managedMin", "screenMin",
-                "unlocks", "unlockEffect", "longestRestMin", "goals", "streakBucket", "usagePeriod", "quality", "device"
+                "unlocks", "unlockEffect", "longestRestMin", "goals", "streakBucket", "usagePeriod", "quality", "device",
+                "appUse"
             ),
             json.keys().asSequence().toSet()
         )
         assertEquals(setOf("maker", "android", "model", "app"), json.getJSONObject("device").keys().asSequence().toSet())
         assertEquals(setOf("ageBand", "gender", "lifestyle"), json.getJSONObject("profile").keys().asSequence().toSet())
+        assertEquals(setOf("opens", "min", "widget", "widgetTaps"), json.getJSONObject("appUse").keys().asSequence().toSet())
         assertEquals("worker", json.getJSONObject("profile").getString("lifestyle"))
         assertEquals("none", json.getJSONObject("profile").getString("ageBand"))
         val hourly = json.getJSONObject("score").getJSONArray("hourly")

@@ -30,6 +30,16 @@ describe("POST /v1/daily", () => {
     expect(r?.unlocks).toBe(10);
   });
 
+  it("stores app use when sent and leaves it empty for older apps", async () => {
+    expect((await call(post("/v1/daily", summary({ appUse: { opens: 3, min: 4, widget: true, widgetTaps: 1 } })))).status).toBe(200);
+    expect((await call(post("/v1/daily", summary({ date: "2026-12-05" })))).status).toBe(200);
+    const rows = await env.DB.prepare("SELECT date, app_opens, app_min, widget, widget_taps FROM daily ORDER BY date").all();
+    expect(rows.results).toEqual([
+      { date: "2026-12-05", app_opens: null, app_min: null, widget: null, widget_taps: null },
+      { date: "2026-12-06", app_opens: 3, app_min: 4, widget: 1, widget_taps: 1 },
+    ]);
+  });
+
   it("rejects invalid summaries without storing them", async () => {
     const res = await call(post("/v1/daily", summary({ schema: 2 })));
     expect(res.status).toBe(400);

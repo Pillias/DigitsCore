@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.provider.MediaStore
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
@@ -12,6 +13,7 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.digitscore.app.data.*
 import com.digitscore.app.data.entity.*
+import com.digitscore.app.i18n.AppLocale
 import com.digitscore.app.ui.statistics.StatisticsScreen
 import com.digitscore.app.ui.theme.DigitsCoreTheme
 import kotlinx.coroutines.runBlocking
@@ -29,14 +31,20 @@ class StatisticsExplorerTest {
         val context = instrumentation.targetContext
         val db = Room.inMemoryDatabaseBuilder(context, DigitsDatabase::class.java).build()
         val locale = Locale.getDefault()
+        // 화면 글자는 기기 언어가 아니라 앱에 저장된 언어를 따릅니다.
+        val language = AppLocale.currentLanguage(context)
         Locale.setDefault(Locale.ENGLISH)
+        AppLocale.saveLanguage(context, AppLocale.ENGLISH)
         try {
             val now = System.currentTimeMillis()
             val hour = statisticHour(now)
             val usage = mutableListOf<UsageHourEntity>()
             val scores = mutableListOf<ScoreHourEntity>()
             val impacts = mutableListOf<ScoreImpactHourEntity>()
+            // 5시간 전 한 시간은 비워 둡니다. 기록이 없는 시간을 골랐을 때를 봅니다.
+            val gap = 5
             for (i in 0 until 14*24) {
+                if (i == gap) continue
                 val h = hour - (i+1)*STAT_HOUR
                 val score = 72.0 + kotlin.math.sin(i/8.0)*5
                 scores.add(ScoreHourEntity(h,5,h,h+STAT_HOUR-1,score,score+1,score-2,score+2))
@@ -62,7 +70,7 @@ class StatisticsExplorerTest {
             }
             compose.waitUntil(15_000) { compose.onAllNodesWithText("Core Index").fetchSemanticsNodes().isNotEmpty() }
             compose.waitUntil(15_000) {
-                compose.onAllNodes(hasTestTag("statistics-score") and hasText("72")).fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodes(hasTestTag("statistics-score") and hasText("72.0")).fetchSemanticsNodes().isNotEmpty()
             }
             compose.waitForIdle()
             fun screenshot(name: String) {
@@ -80,29 +88,30 @@ class StatisticsExplorerTest {
                 }
             }
             screenshot("light")
-            // This fixture has no reading in the current hour. Selecting it must
-            // show missing data, never substitute the latest score from another hour.
-            compose.onNodeWithTag("statistics-list").performScrollToNode(hasText("Previous reading"))
-            compose.onNodeWithText("Previous reading").performClick()
-            compose.onNodeWithText("Next reading").performClick()
-            compose.onNodeWithTag("statistics-list").performScrollToIndex(0)
+            // Selecting an hour without a reading must show missing data,
+            // never a made-up score or the score of another hour.
+            val end = System.currentTimeMillis()
+            val period = 30L*24*STAT_HOUR
+            val gapCenter = hour - (gap+1)*STAT_HOUR + STAT_HOUR/2
+            compose.onNodeWithContentDescription("Core Index Chart").performTouchInput {
+                click(Offset(width * ((gapCenter - (end - period)).toFloat() / period), height / 2f))
+            }
+            compose.waitForIdle()
             compose.onNodeWithTag("statistics-score").assertTextEquals("—")
-            compose.onNodeWithTag("statistics-list").performScrollToNode(hasText("1w"))
-            compose.onNodeWithText("1w").performClick()
-            compose.onNodeWithTag("statistics-list").performScrollToIndex(0)
-            compose.onNodeWithText("Daily ▾").performClick()
-            compose.onNodeWithText("Hourly ▾").assertExists()
-            compose.onNodeWithText("Hourly ▾").performClick()
-            compose.waitForIdle(); screenshot("candles")
-            compose.onNodeWithTag("statistics-list").performScrollToNode(hasText("Score impact"))
-            compose.onNodeWithText("Score impact").performClick()
+            compose.onAllNodesWithText("80.0", substring = true).assertCountEquals(0)
+            compose.onNodeWithText("Clear").performClick()
+            compose.onNodeWithTag("statistics-list").performScrollToNode(hasText("Impact"))
+            compose.onNodeWithText("Impact").performClick()
             compose.onNodeWithTag("statistics-list").performScrollToNode(hasText("YouTube"))
             compose.onNodeWithText("YouTube").performClick()
-            compose.onNode(hasText("Recorded score loss") and hasAnyAncestor(hasTestTag("app-detail"))).assertExists()
-            compose.onNode(hasContentDescription("Back") and hasAnyAncestor(hasTestTag("app-detail"))).performClick()
+            compose.waitForIdle(); screenshot("app")
+            compose.onNode(hasContentDescription("Back") and hasAnyAncestor(isDialog())).performClick()
+            compose.onNodeWithTag("statistics-list").performScrollToNode(hasText("Daily (4W)"))
+            compose.onNodeWithText("Daily (4W)").performClick()
+            compose.waitForIdle(); screenshot("daily")
             compose.runOnIdle { dark.value=true }
             compose.onNodeWithTag("statistics-list").performScrollToIndex(0)
             compose.waitForIdle(); screenshot("dark-large")
-        } finally { Locale.setDefault(locale); db.close() }
+        } finally { AppLocale.saveLanguage(context, language); Locale.setDefault(locale); db.close() }
     }
 }

@@ -22,7 +22,7 @@ class StatisticsArchiveTest {
             val now = statisticHour(System.currentTimeMillis())
             val start = now - 2*STAT_HOUR
             db.foregroundUsageSessionDao().insertAll(listOf(ForegroundUsageSessionEntity(
-                "video", start, start+50_000, "2026-09-21", "Video", 3, isLateNight=false)))
+                "video", start, start+5_000, "2026-09-21", "Video", 3, isLateNight=false)))
             StatisticsStore.refresh(db, now)
             val original = db.statisticsDao().allUsage()
             StatisticsStore.refresh(db, now)
@@ -31,7 +31,7 @@ class StatisticsArchiveTest {
             assertEquals(1, original.filter { it.packageName=="video" }.sumOf { it.shortOpens })
             db.foregroundUsageSessionDao().pruneBefore(now+STAT_HOUR)
             StatisticsStore.refresh(db, now+35L*24*STAT_HOUR)
-            assertEquals(50_000L, db.statisticsDao().allUsage().filter { it.packageName=="video" }.sumOf { it.usageMillis })
+            assertEquals(5_000L, db.statisticsDao().allUsage().filter { it.packageName=="video" }.sumOf { it.usageMillis })
             val backup = StatisticsBackup.export(db)
             restored.withTransaction { StatisticsBackup.restore(restored, backup, now+36L*24*STAT_HOUR) }
             assertEquals(db.statisticsDao().allUsage(), restored.statisticsDao().allUsage())

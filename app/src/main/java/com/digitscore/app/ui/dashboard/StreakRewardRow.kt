@@ -25,10 +25,12 @@ import com.digitscore.app.model.StreakRewards
 import com.digitscore.app.ui.theme.DigitsShape
 import com.digitscore.app.ui.theme.DigitsTextSize
 import com.digitscore.app.ui.theme.tile
+import com.digitscore.app.ui.theme.isDark
+import com.digitscore.app.ui.components.drawPowerGauge
 
 /**
- * 도룡뇽 단계 · 보호권 · 내 기록 (자유권 대체, 2026-10-28).
- * 도룡뇽 그림은 단계마다 모양이 바뀝니다(SalamanderStageIcon).
+ * 연속 기록 단계 · 보호권 · 내 기록 (자유권 대체, 2026-10-28).
+ * 단계 아이콘은 작은 전원 버튼 고리가 단계만큼 찹니다.
  */
 @Composable
 fun StreakRewardRow(
@@ -50,21 +52,25 @@ fun StreakRewardRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(modifier = Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                com.digitscore.app.ui.components.SalamanderStageIcon(stage = stage, size = 36.dp)
+                val track = if (MaterialTheme.colorScheme.isDark) com.digitscore.app.ui.components.PowerGaugeTrack.dark else com.digitscore.app.ui.components.PowerGaugeTrack.light
+                val tint = MaterialTheme.colorScheme.primary
+                androidx.compose.foundation.Canvas(Modifier.size(36.dp)) {
+                    drawPowerGauge(stage * 100f / StreakRewards.MAX_STAGE, track, tint)
+                }
             }
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (isEn) "Salamander stage $stage" else "도룡뇽 ${stage}단계",
+                    text = if (isEn) "Streak stage $stage" else "연속 기록 ${stage}단계",
                     fontSize = DigitsTextSize.bodyLarge,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
                 )
                 Text(
                     text = when {
-                        toNext == null -> if (isEn) "Fully grown" else "다 자랐어요"
-                        isEn -> "$toNext more streak days to grow"
-                        else -> "연속 ${toNext}일 더 지키면 자라요"
+                        toNext == null -> if (isEn) "Top stage" else "가장 높은 단계예요"
+                        isEn -> "$toNext more streak days to the next stage"
+                        else -> "연속 ${toNext}일 더 지키면 다음 단계"
                     },
                     fontSize = DigitsTextSize.label,
                     color = MaterialTheme.colorScheme.outline,

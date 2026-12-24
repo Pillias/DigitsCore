@@ -68,7 +68,7 @@ SQLCipher DB 암호는 Android Keystore로 보호합니다. 이전 평문 DB를 
 
 - Jetpack Compose + Material 3: 온보딩, 대시보드, 통계, 앱 등급, 점수 설정. 공통 760dp 본문 프레임과 전원 버튼형 `CoreIndexGauge`로 가로 화면 및 외부 표시와 시각 언어를 통일
 - 상태바: Canvas로 점수 또는 전원 버튼을 그려 큰 점수와 얇은 전원 실루엣을 시스템 밝기 모드 대비 단색으로 표시하는 코어 숫자형을 포함한 네 가지 스타일 제공. foreground-service immediate 표시와 주기적 `startForeground` 재확인으로 아이콘 복원력을 높임
-- 런처: 도룡뇽 아이콘. 설정에서 켜면(기본 꺼짐) 코어 지수 4단계에 따라 화면 OFF 시점에 하루 최대 1회 전환
+- 런처: 전원 버튼 아이콘(단계마다 색과 고리가 차는 양이 바뀜, `scripts/art/power_icon.py`). 설정에서 켜면(기본 꺼짐) 코어 지수 4단계에 따라 화면 OFF 시점에 하루 최대 1회 전환
 - Jetpack Glance 위젯: 1×1·2×1·2×2·4×2 크기별 개별 위젯, dark/white/transparent 배경
 - 언어: 한국어·영어 문자열 리소스와 기존 Compose 문구 호환 번역 계층
 

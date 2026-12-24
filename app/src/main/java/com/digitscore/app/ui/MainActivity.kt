@@ -76,6 +76,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(com.digitscore.app.widget.WidgetUseStore.EXTRA_FROM_WIDGET, false) == true) {
+            // 최근 앱 목록에서 다시 열면 처음 Intent가 그대로 오므로 세지 않습니다.
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+                com.digitscore.app.widget.WidgetUseStore.recordTap(applicationContext)
+            }
+            intent.removeExtra(com.digitscore.app.widget.WidgetUseStore.EXTRA_FROM_WIDGET)
+        }
         if (intent?.getBooleanExtra(EXTRA_SHOW_MORNING_BRIEFING, false) == true) {
             forceShowMorningBriefing = true
             // 처리한 요청은 지워 화면 회전·다크모드·언어 변경으로 Activity가 다시 만들어져도

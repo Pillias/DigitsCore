@@ -119,13 +119,15 @@ object EdgeLightingOverlayManager {
      * @param context Context
      * @param isStudyGreen true: 공부 도달 (에메랄드 초록불 #00E676), false: 관리앱 도달 (경고 빨간불 #FF5252)
      * @param isPreview true: 설정 화면 미리보기 (설정 ON/OFF 여부 무관하게 권한만 있으면 즉시 표시), false: 백그라운드 자동 발동
+     * @param level 이번 연속 사용에서 몇 번째 신호등인지(1~3). 클수록 넓고 여러 번 깜빡입니다([EdgeLightLevel])
      * @param labelText 우측 상단 모서리에 표시할 캡슐 배지 안내 문구 (null 시 기본 문구 사용)
      */
     fun showEdgeWarning(
         context: Context,
         isStudyGreen: Boolean,
         isPreview: Boolean = false,
-        labelText: String? = null
+        labelText: String? = null,
+        level: Int = 1
     ) {
         val appContext = context.applicationContext
         if (!Settings.canDrawOverlays(appContext)) {
@@ -149,7 +151,7 @@ object EdgeLightingOverlayManager {
             try {
                 val windowManager = appContext.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return@post
 
-                android.util.Log.d("EdgeLighting", "show: green=$isStudyGreen preview=$isPreview replacing=${activeOverlayView != null}")
+                android.util.Log.d("EdgeLighting", "show: level=$level green=$isStudyGreen preview=$isPreview replacing=${activeOverlayView != null}")
                 // 기존 오버레이가 있다면 안전하게 제거
                 dismissCurrent(windowManager)
 
@@ -160,10 +162,9 @@ object EdgeLightingOverlayManager {
                     com.digitscore.app.ui.theme.ScorePalette.FILL[3].toInt() // 빨간불 (점수 색표와 같은 빨강)
                 }
 
-                val glowDepth = 38f * density
+                val spec = EdgeLightLevel.spec(level)
                 val cornerRadius = 38f * density
-                val rimStrokeWidth = 28f * density
-                val rimBlurRadius = 22f * density
+                val rimBlurRadius = spec.blurDp * density
 
                 val badgeText = if (!labelText.isNullOrBlank()) {
                     labelText
@@ -172,7 +173,7 @@ object EdgeLightingOverlayManager {
                     if (isStudyGreen) {
                         if (isEn) "● Study limit reached · Rest eyes" else "● 공부·독서 한도 도달 · 눈 휴식 권장"
                     } else {
-                        if (isEn) "● Managed app limit · Overuse alert" else "● 연속 사용 한도 · 과몰입 주의"
+                        if (isEn) "● Managed apps · In a row" else "● 관리 앱 · 연속 사용"
                     }
                 }
 
@@ -191,7 +192,6 @@ object EdgeLightingOverlayManager {
 
                     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         style = Paint.Style.STROKE
-                        strokeWidth = rimStrokeWidth
                         color = baseColor
                         maskFilter = BlurMaskFilter(rimBlurRadius, BlurMaskFilter.Blur.NORMAL)
                     }
@@ -227,15 +227,19 @@ object EdgeLightingOverlayManager {
 
                     override fun onDraw(canvas: Canvas) {
                         super.onDraw(canvas)
-                        if (pulseAlpha <= 0.01f || (android.os.SystemClock.elapsedRealtime() - createdAtElapsed) > 7_500L) return
+                        if (pulseAlpha <= 0.01f || (android.os.SystemClock.elapsedRealtime() - createdAtElapsed) > spec.totalMillis + 500L) return
 
                         val w = width.toFloat()
                         val h = height.toFloat()
                         if (w <= 0f || h <= 0f) return
 
+                        // 표시 중에 돌려도 맞게 그릴 때마다 방향을 봅니다.
+                        val glowDepth = spec.depthFor(landscape = w > h) * density
+                        rimPaint.strokeWidth = spec.rimFor(landscape = w > h) * density
+
                         // Layer A: 4방향 최외곽(0px 베젤) -> 안쪽 그라디언트 (Ambient Glow Band)
-                        val alpha1 = (pulseAlpha * 0.75f * 255).toInt().coerceIn(0, 255)
-                        val alpha2 = (pulseAlpha * 0.28f * 255).toInt().coerceIn(0, 255)
+                        val alpha1 = (pulseAlpha * spec.strength * 0.75f * 255).toInt().coerceIn(0, 255)
+                        val alpha2 = (pulseAlpha * spec.strength * 0.28f * 255).toInt().coerceIn(0, 255)
                         val gradientColors = intArrayOf(
                             colorWithAlpha(baseColor, alpha1),
                             colorWithAlpha(baseColor, alpha2),
@@ -276,7 +280,7 @@ object EdgeLightingOverlayManager {
                         canvas.drawRect(w - glowDepth, 0f, w, h, glowPaint)
 
                         // Layer B: 코너 라운드 소프트 블러 림 (Corner Round Soft Blur Rim)
-                        rimPaint.alpha = (pulseAlpha * 0.80f * 255).toInt().coerceIn(0, 255)
+                        rimPaint.alpha = (pulseAlpha * spec.strength * 0.80f * 255).toInt().coerceIn(0, 255)
                         rectF.set(0f, 0f, w, h)
                         canvas.drawRoundRect(rectF, cornerRadius, cornerRadius, rimPaint)
 
@@ -354,11 +358,11 @@ object EdgeLightingOverlayManager {
                 windowManager.addView(overlayView, layoutParams)
                 activeOverlayView = overlayView
 
-                // 7초(7000ms) 동안 3회 부드럽게 숨쉬듯 밝아졌다 어두워지는 애니메이션 (repeatCount = 5, REVERSE)
+                // 단계에 정한 횟수만큼 숨쉬듯 밝아졌다 어두워집니다(한 번 = 밝아짐 + 어두워짐).
                 val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-                    duration = 1166L // 1166ms * 6 = ~7000ms (3 full breaths)
+                    duration = spec.breathMillis / 2
                     repeatMode = ValueAnimator.REVERSE
-                    repeatCount = 5
+                    repeatCount = spec.breaths * 2 - 1
                     interpolator = AccelerateDecelerateInterpolator()
                     addUpdateListener { anim ->
                         overlayView.setPulse(anim.animatedValue as Float)
@@ -377,9 +381,10 @@ object EdgeLightingOverlayManager {
                     dismissCurrent(windowManager)
                 }
                 watchdogRunnable = watchdog
-                mainHandler.postDelayed(watchdog, 7_300L)
+                mainHandler.postDelayed(watchdog, spec.totalMillis + 300L)
 
-                animator.start()
+                // 시스템에서 애니메이션을 끈 기기에서는 곧바로 끝나 버려 보이지 않으므로, 깜빡이지 않고 켜 둔 뒤 끕니다(워치독).
+                if (ValueAnimator.areAnimatorsEnabled()) animator.start() else overlayView.setPulse(1f)
             } catch (_: Exception) {
                 // WindowManager addView 오류 발생 시 안전하게 무시
             }

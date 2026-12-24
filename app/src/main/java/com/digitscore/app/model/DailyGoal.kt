@@ -205,7 +205,7 @@ data class GoalRewardState(
     val streakShields: Int = 0,
     val activeFreePassUntil: Long = 0L,      // 현재 활성화된 자유권 만료 시각 (Epoch millis)
     val lastProcessedDate: String? = null,   // 보상이 정산된 마지막 활동일 (yyyy-MM-dd)
-    /** 도룡뇽 성장 단계 1~4 */
+    /** 연속 기록 단계 1~4 (저장 이름은 예전 도룡뇽 그대로) */
     val salamanderStage: Int = 1,
     /** 방어선 최장 연속 일수 */
     val bestStreak: Int = 0

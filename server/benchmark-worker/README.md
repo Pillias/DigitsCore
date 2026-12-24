@@ -84,6 +84,25 @@ curl "http://localhost:8787/__scheduled?cron=0+0+*+*+MON"
 curl -i http://localhost:8787/v1/benchmark_v1.json
 ```
 
+## 다시 오는지 보기 (1.1.6부터)
+
+`appUse`(앱을 연 횟수·분, 위젯이 있는지, 위젯 탭 수)는 평균표에 쓰지 않고, 참여자가 매일 다시 오는지 보는 데만 씁니다. 1.1.5 이하가 보낸 행은 이 칸이 비어 있습니다(NULL). 5명 미만이면 숫자를 개인 단위로 읽지 말고 흐름만 봅니다.
+
+```sql
+-- 날짜별: 요약을 보낸 참여자, 앱을 연 사람, 위젯만 둔 사람(앱은 안 엶)
+SELECT date, COUNT(*) AS sent,
+       SUM(app_opens > 0) AS opened,
+       SUM(app_opens = 0 AND widget = 1) AS widget_only
+FROM daily WHERE app_opens IS NOT NULL GROUP BY date ORDER BY date;
+
+-- 점수가 나쁜 날(마지막 지수 60 미만) 다음 날에도 앱을 열었는지
+SELECT COUNT(*) AS bad_days, SUM(n.app_opens > 0) AS opened_next_day
+FROM daily d JOIN daily n ON n.pid = d.pid AND n.date = date(d.date, '+1 day')
+WHERE d.final < 60 AND n.app_opens IS NOT NULL;
+```
+
+실행은 `npx wrangler d1 execute digitscore-benchmark --remote --command "<SQL>"`. 참여 ID가 30일마다 바뀌므로 30일보다 긴 흐름은 이어 볼 수 없습니다.
+
 ## 배포 (사용자가 직접 실행)
 
 이 저장소에서는 계정·리소스를 만들거나 배포하지 않았습니다. 아래를 순서대로 실행합니다. Wrangler 사용 통계를 보내지 않으려면 먼저 `npx wrangler telemetry disable`을 실행합니다.

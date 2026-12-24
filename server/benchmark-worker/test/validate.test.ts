@@ -20,6 +20,18 @@ describe("validateDaily", () => {
     expect(v.hourly).toHaveLength(24);
   });
 
+  it("keeps app use empty when an older app leaves it out", () => {
+    expect(ok(summary())).toMatchObject({ appOpens: null, appMin: null, widget: null, widgetTaps: null });
+  });
+
+  it("accepts app use and rejects bad values", () => {
+    const appUse = { opens: 3, min: 4, widget: true, widgetTaps: 1 };
+    expect(ok(summary({ appUse }))).toMatchObject({ appOpens: 3, appMin: 4, widget: true, widgetTaps: 1 });
+    expect(err(summary({ appUse: { ...appUse, opens: -1 } }))).toBe("invalid:appUse.opens");
+    expect(err(summary({ appUse: { ...appUse, widget: "yes" } }))).toBe("invalid:appUse.widget");
+    expect(err(summary({ appUse: "x" }))).toBe("invalid:appUse");
+  });
+
   it("normalizes the pid to lower case", () => {
     expect(ok(summary({ pid: pid(0xabc).toUpperCase() })).pid).toBe(pid(0xabc));
   });

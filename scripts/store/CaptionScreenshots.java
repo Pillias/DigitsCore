@@ -36,13 +36,13 @@ public class CaptionScreenshots {
         {"폰 사용을 점수 하나로", "강제 잠금 없이, 사용과 휴식의 균형을 1~99점으로"},
         {"다른 사용자 평균과 비교", "원하는 사람만 참여, 순위 없이 내 위치만"},
         {"언제 많이 썼는지 한눈에", "시간별·일별·요일별 지수와 사용 흐름"},
-        {"오늘의 지수를 나눠 보세요", "도룡뇽과 함께 카드 한 장으로 공유"},
+        {"오늘의 지수를 나눠 보세요", "지수와 연속 기록을 카드 한 장으로"},
     };
     static final String[][] EN = {
         {"Your phone use in one score", "No forced locks. Use and rest as one 1–99 index"},
         {"Compare with other users", "Opt-in, no rankings, just where you stand"},
         {"See when you used it most", "Hourly, daily and weekday views"},
-        {"Share today's index", "One card with your salamander"},
+        {"Share today's index", "Your index and streak on one card"},
     };
 
     public static void main(String[] args) throws Exception {

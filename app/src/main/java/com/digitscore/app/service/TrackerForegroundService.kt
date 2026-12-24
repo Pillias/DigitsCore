@@ -104,6 +104,7 @@ class TrackerForegroundService : Service() {
     private var lastAppWeightSignature: Int? = null
     private var lastEdgeWarningAtMillis: Long = 0L
     private var lastEdgeWarningPackage: String = ""
+    private var lastEdgeWarningLevel: Int = 0
     private var lastEdgeWarningIsStudy: Boolean? = null
 
     private val trackingPreferences by lazy {
@@ -821,6 +822,7 @@ class TrackerForegroundService : Service() {
                 var chainedManagedMinutes = 0.0
                 var chainedStudyMinutes = 0.0
                 var currentAppChainMinutes = 0.0
+                var chainStartedAt = now
 
                 if (isCurrentlyInForeground && lastSeg != null) {
                     val chain = mutableListOf<ForegroundUsageSegment>()
@@ -836,6 +838,7 @@ class TrackerForegroundService : Service() {
                             break
                         }
                     }
+                    chainStartedAt = chain.last().startTimeMillis
                     val totalActiveMillis = chain.sumOf { it.durationMillis }
                     realTimeContinuousMinutes = (totalActiveMillis / 60_000L).coerceAtLeast(1L)
 
@@ -877,6 +880,8 @@ class TrackerForegroundService : Service() {
 
                 // 15분 자유권 구간은 감점·가속 없이 처리합니다 (만료 후에도 정산이 끝날 때까지 전달).
                 val freePassWindows = DailyGoalStore.freePassWindows(applicationContext, now)
+                // 설치 후 첫 정산 전에 한 번만: 기기에 남은 지난 기록으로 첫 점수를 만듭니다.
+                com.digitscore.app.data.InitialScoreSeeder.maybeSeed(applicationContext, db, now)
                 val (cumulativeRecord, cumulativeDetail) = com.digitscore.app.data.CumulativeScoreStore.update(
                     db, now, cumulativeCoverageStart,
                     penaltyFreeWindows = freePassWindows)
@@ -1215,11 +1220,21 @@ class TrackerForegroundService : Service() {
                                     activeAppName
                                 }
                                 val label = if (isEn) "● $displayAppName · 15min extended limit reached" else "● $displayAppName · 15min 연장 한도 도달"
+                                val level = com.digitscore.app.notification.EdgeLightLevel.next(
+                                    previousLevel = if (lastEdgeWarningIsStudy == false) lastEdgeWarningLevel else 0,
+                                    previousAt = lastEdgeWarningAtMillis,
+                                    stretchStartedAt = chainStartedAt
+                                )
                                 com.digitscore.app.notification.EdgeLightingOverlayManager.showEdgeWarning(
                                     applicationContext,
                                     isStudyGreen = false,
-                                    labelText = label
+                                    labelText = label,
+                                    level = level
                                 )
+                                lastEdgeWarningLevel = level
+                                lastEdgeWarningAtMillis = now
+                                lastEdgeWarningPackage = activePkg
+                                lastEdgeWarningIsStudy = false
                                 activeGoal?.let { g ->
                                     ScoreNotificationManager.showGoalLimitReachedNotification(applicationContext, g, resendCount + 1)
                                 }
@@ -1243,13 +1258,20 @@ class TrackerForegroundService : Service() {
                             val isSameWarningTarget = lastEdgeWarningIsStudy == true
                             val canTrigger = !isSameWarningTarget || (now - lastEdgeWarningAtMillis) >= cooldownMillis
                             if (canTrigger) {
+                                val level = com.digitscore.app.notification.EdgeLightLevel.next(
+                                    previousLevel = if (isSameWarningTarget) lastEdgeWarningLevel else 0,
+                                    previousAt = lastEdgeWarningAtMillis,
+                                    stretchStartedAt = chainStartedAt
+                                )
                                 val displayMins = maxOf(studyTargetMins, effectiveStudyMinutes.toInt())
                                 val label = if (isEn) "● $activeAppName · ${displayMins}min focus · Rest eyes" else "● $activeAppName · ${displayMins}min 집중 · 휴식 권장"
                                 com.digitscore.app.notification.EdgeLightingOverlayManager.showEdgeWarning(
                                     applicationContext,
                                     isStudyGreen = true,
-                                    labelText = label
+                                    labelText = label,
+                                    level = level
                                 )
+                                lastEdgeWarningLevel = level
                                 lastEdgeWarningAtMillis = now
                                 lastEdgeWarningPackage = activePkg
                                 lastEdgeWarningIsStudy = true
@@ -1261,16 +1283,23 @@ class TrackerForegroundService : Service() {
                             val isSameWarningTarget = lastEdgeWarningIsStudy == false
                             val canTrigger = !isSameWarningTarget || (now - lastEdgeWarningAtMillis) >= cooldownMillis
                             if (canTrigger) {
+                                val level = com.digitscore.app.notification.EdgeLightLevel.next(
+                                    previousLevel = if (isSameWarningTarget) lastEdgeWarningLevel else 0,
+                                    previousAt = lastEdgeWarningAtMillis,
+                                    stretchStartedAt = chainStartedAt
+                                )
                                 val displayMins = maxOf(managedTargetMins, effectiveManagedMinutes.toInt())
                                 val isDominantApp = currentAppChainMinutes >= managedTargetMins * 0.5
                                 val appTitle = if (isDominantApp) activeAppName else if (isEn) "Managed apps" else "관리앱 합산"
                                 val rulePrefix = if (activeTimeRule != null) "[${activeTimeRule.displayName(isEn)}] " else ""
-                                val label = if (isEn) "● $rulePrefix$appTitle · ${displayMins}min continuous · Overuse" else "● $rulePrefix$appTitle · ${displayMins}min 연속 · 과몰입 주의"
+                                val label = if (isEn) "● $rulePrefix$appTitle · ${displayMins}min in a row" else "● $rulePrefix$appTitle · ${displayMins}min 연속"
                                 com.digitscore.app.notification.EdgeLightingOverlayManager.showEdgeWarning(
                                     applicationContext,
                                     isStudyGreen = false,
-                                    labelText = label
+                                    labelText = label,
+                                    level = level
                                 )
+                                lastEdgeWarningLevel = level
                                 lastEdgeWarningAtMillis = now
                                 lastEdgeWarningPackage = activePkg
                                 lastEdgeWarningIsStudy = false

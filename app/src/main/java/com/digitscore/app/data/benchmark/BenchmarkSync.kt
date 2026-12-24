@@ -81,7 +81,9 @@ object BenchmarkSync {
     suspend fun previewYesterday(context: Context, profile: BenchmarkProfile, zone: ZoneId = ZoneId.systemDefault()): DailySummary? {
         val app = context.applicationContext
         val pid = BenchmarkStore.idState(app).current?.id ?: "00000000-0000-4000-8000-000000000000"
-        return buildSummary(app, LocalDate.now(zone).minusDays(1), pid, zone, profile)
+        // 아직 참여 전이면 지금 참여할 때 보낼 내용 그대로 보여 줍니다.
+        val includeAppUse = !BenchmarkStore.isEnabled(app) || BenchmarkStore.includesAppUse(app)
+        return buildSummary(app, LocalDate.now(zone).minusDays(1), pid, zone, profile, includeAppUse)
     }
 
     suspend fun buildSummary(
@@ -89,14 +91,16 @@ object BenchmarkSync {
         date: LocalDate,
         pid: String,
         zone: ZoneId = ZoneId.systemDefault(),
-        profile: BenchmarkProfile = BenchmarkStore.profile(context)
+        profile: BenchmarkProfile = BenchmarkStore.profile(context),
+        includeAppUse: Boolean = BenchmarkStore.includesAppUse(context)
     ): DailySummary? {
         val db = DigitsDatabase.getInstance(context)
         val dao = db.statisticsDao()
         val dayStart = date.atStartOfDay(zone).toInstant().toEpochMilli()
         val dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
         val scores = dao.observeScores(dayStart, dayEnd).first().filter { it.model == ScoreModel.CURRENT_STORED }
-        val usage = dao.deviceUsageSince(dayStart).filter { it.hour < dayEnd }
+        val usage = dao.deviceUsageSince(dayStart).filter { it.hour < dayEnd } +
+            dao.packageUsageBetween(dayStart, dayEnd, context.packageName)
         val impacts = dao.impactsBetween(dayStart, dayEnd)
             .filter { it.packageName.isEmpty() || it.packageName == StatisticsStore.UNLOCK_IMPACT_KEY }
         // 가장 긴 쉼은 홈 화면과 같이 05:00 이후만 봅니다(밤잠 제외).
@@ -125,7 +129,12 @@ object BenchmarkSync {
                 androidMajor = Build.VERSION.RELEASE?.substringBefore('.')?.toIntOrNull() ?: Build.VERSION.SDK_INT,
                 modelVersion = ScoreModel.CURRENT_STORED,
                 appVersion = BuildConfig.VERSION_NAME
-            )
+            ),
+            ownPackage = context.packageName,
+            // 위젯은 보내는 시점에 놓여 있는지만 봅니다(그날 기준이 아님).
+            widgetPlaced = com.digitscore.app.widget.WidgetUseStore.isPlaced(context),
+            widgetTaps = com.digitscore.app.widget.WidgetUseStore.taps(context, date),
+            includeAppUse = includeAppUse
         )
     }
 }
