@@ -36,9 +36,13 @@ data class DailySummary(
     val usagePeriod: String,
     val coveragePct: Int,
     val imported: Boolean,
-    val device: DeviceInfo
+    val device: DeviceInfo,
+    val appUse: AppUse
 ) {
     data class DeviceInfo(val maker: String, val androidMajor: Int, val modelVersion: Int, val appVersion: String)
+
+    /** 그날 이 앱 자체를 쓴 정도. 사람들이 다시 오는지, 위젯만 보는지 알기 위한 숫자만 보냅니다(시각 없음). */
+    data class AppUse(val opens: Int, val minutes: Int, val widgetPlaced: Boolean, val widgetTaps: Int)
 
     val dayType: DayType get() = DayType.of(date)
 
@@ -81,6 +85,12 @@ data class DailySummary(
             put("model", device.modelVersion)
             put("app", device.appVersion)
         })
+        put("appUse", JSONObject().apply {
+            put("opens", appUse.opens)
+            put("min", appUse.minutes)
+            put("widget", appUse.widgetPlaced)
+            put("widgetTaps", appUse.widgetTaps)
+        })
     }
 
     companion object {
@@ -115,7 +125,8 @@ data class DailySummary(
          * 저장된 시간별 집계에서 하루 요약을 만듭니다. 그날 지수 기록이 하나도 없으면 null(보내지 않음).
          *
          * @param scoreHours 그날의 현재 모델 `score_hourly` 행
-         * @param usageHours 그날의 기기 전체(`packageName = ""`) `usage_hourly` 행
+         * @param usageHours 그날의 기기 전체(`packageName = ""`) `usage_hourly` 행. [ownPackage] 행이 있으면 이 앱 사용으로만 셉니다
+         * @param ownPackage 이 앱의 패키지 이름. 다른 앱별 행은 무시합니다
          * @param impacts 그날의 `score_impact_hourly` 중 기기 전체("")와 잠금 해제([StatisticsStore.UNLOCK_IMPACT_KEY]) 행
          */
         fun build(
@@ -132,7 +143,10 @@ data class DailySummary(
             streak: Int,
             daysSinceFirstRecord: Long,
             imported: Boolean,
-            device: DeviceInfo
+            device: DeviceInfo,
+            ownPackage: String,
+            widgetPlaced: Boolean,
+            widgetTaps: Int
         ): DailySummary? {
             val dayStart = date.atStartOfDay(zone).toInstant().toEpochMilli()
             val dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
@@ -145,6 +159,7 @@ data class DailySummary(
                 hourly[h] = clampScore(row.last)
             }
             val usage = usageHours.filter { it.packageName.isEmpty() && inDay(it.hour) }
+            val own = usageHours.filter { it.packageName == ownPackage && ownPackage.isNotEmpty() && inDay(it.hour) }
             val dayImpacts = impacts.filter { inDay(it.hour) }
             val unlockEffect = dayImpacts.filter { it.packageName == StatisticsStore.UNLOCK_IMPACT_KEY }
                 .sumOf { it.recovery - it.loss }
@@ -171,7 +186,13 @@ data class DailySummary(
                 usagePeriod = usagePeriod(daysSinceFirstRecord),
                 coveragePct = ((observed * 100.0) / (dayEnd - dayStart)).roundToInt().coerceIn(0, 100),
                 imported = imported,
-                device = device
+                device = device,
+                appUse = AppUse(
+                    opens = own.sumOf { it.opens }.coerceIn(0, 1000),
+                    minutes = ((own.sumOf { it.usageMillis } + 30_000L) / 60_000L).toInt().coerceIn(0, 1440),
+                    widgetPlaced = widgetPlaced,
+                    widgetTaps = widgetTaps.coerceIn(0, 1000)
+                )
             )
         }
 

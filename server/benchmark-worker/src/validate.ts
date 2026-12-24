@@ -52,6 +52,11 @@ export interface DailyRow {
   android: number;
   modelVersion: number;
   appVersion: string;
+  /** Use of DigitsCore itself; null when an older app did not send `appUse`. */
+  appOpens: number | null;
+  appMin: number | null;
+  widget: boolean | null;
+  widgetTaps: number | null;
 }
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -177,6 +182,17 @@ export function validateDaily(input: unknown, nowMs: number): Result<DailyRow> {
     if (typeof device.app !== "string" || !APP_VERSION.test(device.app)) fail("device.app");
     const appVersion = device.app;
 
+    // Optional since 1.1.6. Older apps leave it out.
+    let appOpens: number | null = null, appMin: number | null = null;
+    let widget: boolean | null = null, widgetTaps: number | null = null;
+    if (root.appUse !== undefined) {
+      const use = obj(root.appUse, "appUse");
+      appOpens = int(use.opens, "appUse.opens", 0, 1000);
+      appMin = int(use.min, "appUse.min", 0, 1440);
+      widget = bool(use.widget, "appUse.widget");
+      widgetTaps = int(use.widgetTaps, "appUse.widgetTaps", 0, 1000);
+    }
+
     return {
       ok: true,
       value: {
@@ -185,6 +201,7 @@ export function validateDaily(input: unknown, nowMs: number): Result<DailyRow> {
         managedMin, screenMin, unlocks, unlockEffect, longestRestMin,
         goalSet, goalsMet, streakBucket, usagePeriod, coveragePct, imported,
         maker, android, modelVersion, appVersion,
+        appOpens, appMin, widget, widgetTaps,
       },
     };
   } catch (e) {

@@ -169,9 +169,9 @@ internal fun BenchmarkJoinDialog(isEn: Boolean, onDismiss: () -> Unit, onJoin: (
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    if (isEn) "Right after joining, the last 5 days are sent; after that, each finished day. Index, managed-app time, unlocks and longest rest are sent without your name or account. " +
+                    if (isEn) "Right after joining, the last 5 days are sent; after that, each finished day. Index, managed-app time, unlocks, longest rest and how often you open this app or its widget are sent without your name or account. " +
                         "Groups with fewer than 5 people are not shown, and there are no rankings."
-                    else "참여하면 최근 5일 요약을 바로 보내고, 이후 하루가 끝날 때마다 그날 요약을 보냅니다. 지수·관리 앱 시간·잠금 해제·가장 긴 쉼을 이름·계정 없이 보냅니다. " +
+                    else "참여하면 최근 5일 요약을 바로 보내고, 이후 하루가 끝날 때마다 그날 요약을 보냅니다. 지수·관리 앱 시간·잠금 해제·가장 긴 쉼·이 앱과 위젯을 연 횟수를 이름·계정 없이 보냅니다. " +
                         "5명 미만인 칸은 보이지 않고, 순위는 만들지 않습니다.",
                     fontSize = DigitsTextSize.body
                 )

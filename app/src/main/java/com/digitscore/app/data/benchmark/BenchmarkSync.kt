@@ -96,7 +96,8 @@ object BenchmarkSync {
         val dayStart = date.atStartOfDay(zone).toInstant().toEpochMilli()
         val dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
         val scores = dao.observeScores(dayStart, dayEnd).first().filter { it.model == ScoreModel.CURRENT_STORED }
-        val usage = dao.deviceUsageSince(dayStart).filter { it.hour < dayEnd }
+        val usage = dao.deviceUsageSince(dayStart).filter { it.hour < dayEnd } +
+            dao.packageUsageBetween(dayStart, dayEnd, context.packageName)
         val impacts = dao.impactsBetween(dayStart, dayEnd)
             .filter { it.packageName.isEmpty() || it.packageName == StatisticsStore.UNLOCK_IMPACT_KEY }
         // 가장 긴 쉼은 홈 화면과 같이 05:00 이후만 봅니다(밤잠 제외).
@@ -125,7 +126,11 @@ object BenchmarkSync {
                 androidMajor = Build.VERSION.RELEASE?.substringBefore('.')?.toIntOrNull() ?: Build.VERSION.SDK_INT,
                 modelVersion = ScoreModel.CURRENT_STORED,
                 appVersion = BuildConfig.VERSION_NAME
-            )
+            ),
+            ownPackage = context.packageName,
+            // 위젯은 보내는 시점에 놓여 있는지만 봅니다(그날 기준이 아님).
+            widgetPlaced = com.digitscore.app.widget.WidgetUseStore.isPlaced(context),
+            widgetTaps = com.digitscore.app.widget.WidgetUseStore.taps(context, date)
         )
     }
 }
