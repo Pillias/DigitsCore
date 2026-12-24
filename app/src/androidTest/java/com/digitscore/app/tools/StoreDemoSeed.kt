@@ -1,5 +1,6 @@
 package com.digitscore.app.tools
 
+import androidx.room.withTransaction
 import androidx.test.platform.app.InstrumentationRegistry
 import com.digitscore.app.data.DigitsDatabase
 import com.digitscore.app.data.STAT_HOUR
@@ -23,7 +24,7 @@ import kotlin.math.sin
  * 실행(에뮬레이터에서만):
  *   ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.digitscore.app.tools.StoreDemoSeed \
  *     -Pandroid.testInstrumentationRunnerArguments.seedStoreDemo=true
- * 14일 치 시간별 지수·사용·지수 영향과 최근 26시간 5분 간격 지수를 만듭니다(전형적인 하루: 밤에 회복, 저녁에 내려감).
+ * 14일 치 시간별 지수·사용·지수 영향과 15일 치 5분 간격 지수를 만듭니다(전형적인 하루: 밤에 회복, 저녁에 내려감).
  * 앱 이름은 화면에서 흐리게 가리므로 실제 패키지(YouTube·Chrome·Gmail)를 씁니다.
  */
 class StoreDemoSeed {
@@ -56,7 +57,7 @@ class StoreDemoSeed {
             val day = z.toLocalDate().toEpochDay()
             // 오늘(최근 하루)은 지금 지수와 이어지게 흔들지 않습니다.
             val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate().toEpochDay()
-            val shift = if (day >= today - 1) -1.5 else ((day * 7919) % 11 - 5).toDouble() * 0.9
+            val shift = if (day >= today - 1) 3.5 else ((day * 7919) % 11 - 5).toDouble() * 0.9
             return curve(z.hour + z.minute / 60.0, shift)
         }
 
@@ -81,21 +82,27 @@ class StoreDemoSeed {
             usage += UsageHourEntity(h, "com.google.android.gm", "Gmail", mail, 0, 2, 1)
             val loss = (first - last).coerceAtLeast(0.0); val gain = (last - first).coerceAtLeast(0.0)
             impacts += ScoreImpactHourEntity(h, "", loss, gain, STAT_HOUR, h, h + STAT_HOUR - 1)
-            impacts += ScoreImpactHourEntity(h, "com.google.android.youtube", loss * 0.8, 0.0, yt, h, h + STAT_HOUR - 1)
+            impacts += ScoreImpactHourEntity(h, "com.google.android.youtube", loss * 0.3, 0.0, yt, h, h + STAT_HOUR - 1)
         }
         db.statisticsDao().putScores(scores)
         db.statisticsDao().putUsage(usage)
         db.statisticsDao().putImpacts(impacts)
 
         val samples = db.coreIndexSampleDao()
-        // 앞서 넣은 가짜 지수(최근 26시간)를 지우고 다시 넣습니다.
-        db.openHelper.writableDatabase.execSQL("DELETE FROM $SAMPLE_TABLE WHERE timestampMillis >= ${now - 27 * STAT_HOUR} AND timestampMillis < ${now - 10 * 60_000L}")
-        var t = now - 26 * STAT_HOUR
-        while (t < now - 10 * 60_000L) {
+        // 넣는 동안 측정 서비스가 자기 지수를 저장하지 못하게 한 번에 바꿉니다.
+        db.withTransaction {
+        // 앞서 넣은 가짜 지수를 지우고 다시 넣습니다.
+        db.openHelper.writableDatabase.execSQL("DELETE FROM $SAMPLE_TABLE WHERE timestampMillis >= ${now - 16 * 24 * STAT_HOUR}")
+        // 홈의 '평소보다'와 내 평소 범위는 7일 넘는 기록이 있어야 나옵니다.
+        var t = now - 15 * 24 * STAT_HOUR
+        while (t < now - 60_000L) {
             val s = scoreAt(t) + (rnd.nextDouble() - 0.5) * 0.6
             val date = Instant.ofEpochMilli(t).atZone(zone).minusHours(5).toLocalDate().toString()
             samples.insertOrUpdate(CoreIndexSampleEntity(t, t, date, s.toInt(), s, 0.0, 0.0, "balanced", model))
             t += 5 * 60_000L
+        }
+        // 저장된 지수 상태를 지우면 앱이 마지막 가짜 지수에서 이어 계산해, 게이지와 그래프 끝이 맞습니다.
+        db.openHelper.writableDatabase.execSQL("DELETE FROM cumulative_score_state")
         }
     }
 }
