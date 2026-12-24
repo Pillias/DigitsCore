@@ -21,11 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -58,7 +54,6 @@ fun CoreIndexGauge(
     }
     val animatedScore = anim.value
     val track = if (MaterialTheme.colorScheme.isDark) PowerGaugeTrack.dark else PowerGaugeTrack.light
-    val tierColor = coreIndexTierColor(normalizedScore)
 
     Column(
         modifier = modifier,
@@ -67,7 +62,7 @@ fun CoreIndexGauge(
     ) {
         // 앱 아이콘과 같은 전원 버튼 게이지
         Canvas(modifier = Modifier.size(iconSize)) {
-            drawPowerGauge(animatedScore, track)
+            drawPowerGauge(animatedScore, track, tint = coreIndexTierColor(normalizedScore)) // 채우는 동안에도 최종 단계 색 하나로
         }
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -132,7 +127,7 @@ fun CoreIndexGaugeLarge(
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(size)) {
-            drawPowerGauge(anim.value, track)
+            drawPowerGauge(anim.value, track, tint = coreIndexTierColor(normalizedScore))
         }
         // 링 중심은 캔버스 가운데보다 8단위 아래, 가운데 막대 끝은 중심 위 40단위. 숫자는 그 아래 칸 가운데.
         Column(

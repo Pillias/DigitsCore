@@ -5,7 +5,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.core.content.FileProvider
 import com.digitscore.app.model.StreakRewards
@@ -52,7 +51,6 @@ object IndexShareCard {
         val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         canvas.drawColor(BG)
-        val fill = ScorePalette.fillArgb(c.score)
         val accent = ScorePalette.textArgb(c.score, onDark = true)
         val bold = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
 
@@ -72,8 +70,10 @@ object IndexShareCard {
         val gauge = com.digitscore.app.ui.components.PowerGaugeBitmap.create(c.score, gaugeSize)
         canvas.drawBitmap(gauge, cx - gaugeSize / 2f, cy - gaugeSize / 2f, null)
         val unit = gaugeSize / 236f
-        canvas.drawText(c.score.toString(), cx, cy + 36f * unit, text(64f * unit, TEXT_MAIN, bold))
-        canvas.drawText(c.tierName, cx, cy + 60f * unit, text(14f * unit, accent, bold))
+        gauge.recycle()
+        // 홈 게이지와 같게: 점수는 단계 색, 단계 이름은 흰색
+        canvas.drawText(c.score.toString(), cx, cy + 36f * unit, text(64f * unit, accent, bold))
+        canvas.drawText(c.tierName, cx, cy + 60f * unit, text(14f * unit, TEXT_MAIN, bold))
 
         // 아래: 연속 기록 단계(작은 고리가 단계만큼 참)
         val line = streakLine(c.salamanderStage, c.streakDays, c.isEn)
@@ -84,8 +84,9 @@ object IndexShareCard {
         val left = cx - rowWidth / 2f
         val rowTop = 820
         val stage = c.salamanderStage.coerceIn(1, StreakRewards.MAX_STAGE)
-        val stageIcon = com.digitscore.app.ui.components.PowerGaugeBitmap.create(stage * 100 / StreakRewards.MAX_STAGE, icon, tint = com.digitscore.app.ui.theme.ScoreGreen)
+        val stageIcon = com.digitscore.app.ui.components.PowerGaugeBitmap.create(stage * 100 / StreakRewards.MAX_STAGE, icon, tint = com.digitscore.app.ui.theme.AccentCyan) // 앱 어두운 테마의 단계 아이콘 색과 같게
         canvas.drawBitmap(stageIcon, left, rowTop.toFloat(), null)
+        stageIcon.recycle()
         canvas.drawText(line, left + icon + gap, rowTop + icon / 2f + 14f, linePaint)
 
         // 맨 아래: 한 줄 소개
@@ -120,7 +121,6 @@ object IndexShareCard {
         SimpleDateFormat(if (isEn) "MMM d, yyyy" else "yyyy.M.d", if (isEn) Locale.ENGLISH else Locale.KOREAN).format(Date())
 
     private const val BG = 0xFF151F2E.toInt()
-    private const val TRACK = 0xFF26344A.toInt()
     private const val TEXT_MAIN = 0xFFFFFFFF.toInt()
     private const val TEXT_SUB = 0xFF9AA8BC.toInt()
 }

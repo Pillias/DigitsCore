@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
 object DynamicIconGenerator {
     // 점수 색은 ScorePalette(ui/theme/Color.kt) 한 곳에서 정합니다.
     /** 빈 고리 색. 앱 아이콘·홈 게이지처럼 고리는 지수만큼 단계 색으로 차고, 나머지는 회색으로 남습니다. */
-    private val TRACK = Color.parseColor("#5C6775")
+    private const val TRACK = 0xFF5C6775.toInt() // 상태바에서 보이도록 앱 게이지 바탕(#2A3546)보다 밝은 회색
 
     fun createScoreBitmapIcon(
         context: Context,
