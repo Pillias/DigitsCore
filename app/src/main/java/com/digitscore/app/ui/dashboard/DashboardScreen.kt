@@ -684,6 +684,10 @@ fun DashboardScreen(
                 }
 
                 item {
+                    InitialScoreNotice(refreshKey = currentScore)
+                }
+
+                item {
                     TopAppsGradeCheckCard(onOpenAppSettings = { onNavigateToAppSettings() })
                 }
 

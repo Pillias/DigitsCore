@@ -877,6 +877,8 @@ class TrackerForegroundService : Service() {
 
                 // 15분 자유권 구간은 감점·가속 없이 처리합니다 (만료 후에도 정산이 끝날 때까지 전달).
                 val freePassWindows = DailyGoalStore.freePassWindows(applicationContext, now)
+                // 설치 후 첫 정산 전에 한 번만: 기기에 남은 지난 기록으로 첫 점수를 만듭니다.
+                com.digitscore.app.data.InitialScoreSeeder.maybeSeed(applicationContext, db, now)
                 val (cumulativeRecord, cumulativeDetail) = com.digitscore.app.data.CumulativeScoreStore.update(
                     db, now, cumulativeCoverageStart,
                     penaltyFreeWindows = freePassWindows)
