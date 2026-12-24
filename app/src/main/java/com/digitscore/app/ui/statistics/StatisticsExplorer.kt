@@ -64,7 +64,9 @@ private fun label(ko: String, en: String) = if (AppLocale.isCurrentEnglish) en e
 private fun dateLabel(time: Long, pattern: String = "MM/dd HH:mm"): String =
     DateTimeFormatter.ofPattern(pattern, Locale.getDefault()).format(Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()))
 private fun minutes(ms: Long): String = "${ms / 60_000}min"
-private fun points(value: Double) = String.format(Locale.getDefault(), "%.1f", value)
+/** 기록이 없으면 가짜 점수 대신 "—". */
+private fun points(value: Double?) = value?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "—"
+private fun pointsWithUnit(value: Double?) = value?.let { "${points(it)}P" } ?: "—"
 
 private fun weekdayName(index: Int, isEn: Boolean): String {
     val ko = listOf("월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일")
@@ -397,11 +399,11 @@ fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = nul
                                 selected?.let { com.digitscore.app.data.UsageHistoryImporter.isImportedDate(context, logicalDate(it.start, zone).toString()) } ?: false
                             }
                             val targetScore = if (selected != null) {
-                                selectedSample?.exactScore ?: selected.score?.last ?: 80.0
+                                selectedSample?.exactScore ?: selected.score?.last
                             } else if (isRolling) {
-                                liveScore?.exactScore ?: latest?.last ?: 80.0
+                                liveScore?.exactScore ?: latest?.last
                             } else {
-                                weekdayAverage ?: buckets.lastOrNull { it.score != null }?.score?.last ?: 80.0
+                                weekdayAverage ?: buckets.lastOrNull { it.score != null }?.score?.last
                             }
 
                             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -418,11 +420,11 @@ fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = nul
                                         text = points(targetScore),
                                         fontSize = DigitsTextSize.hero,
                                         fontWeight = FontWeight.Bold,
-                                        color = com.digitscore.app.ui.theme.scoreTextColor(targetScore.roundToInt()),
+                                        color = targetScore?.let { com.digitscore.app.ui.theme.scoreTextColor(it.roundToInt()) } ?: MaterialTheme.colorScheme.outline,
                                         modifier = Modifier.testTag("statistics-score")
                                     )
                                 }
-                                if (selected != null && isPeriod && !isImportedDay) {
+                                if (selected != null && isPeriod && !isImportedDay && targetScore != null) {
                                     val openS = selected.score?.first ?: targetScore
                                     val diffVal = targetScore - openS
                                     val isUp = diffVal >= 0
@@ -465,9 +467,8 @@ fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = nul
                                 } else if (s != null) {
                                     if (isRolling || s.low == s.high) label("점수 ${points(s.last)}P", "Score ${points(s.last)}P")
                                     else label("최저 ${points(s.low)} ~ 최고 ${points(s.high)}", "Low ${points(s.low)} ~ High ${points(s.high)}")
-                                } else if ((selected.usage ?: 0L) > 0L) {
-                                    label("기록 없음", "No score record")
-                                } else label("점수 ${points(displayed ?: 80.0)}P", "Score ${points(displayed ?: 80.0)}P")
+                                } else if (displayed != null) label("점수 ${points(displayed)}P", "Score ${points(displayed)}P")
+                                else label("기록 없음", "No score record")
                                 val usageInfo = label("화면 ${minutes(selected.usage ?: 0L)} (관리 ${minutes(selected.managed)})", "Screen ${minutes(selected.usage ?: 0L)} (${minutes(selected.managed)})")
                                 val unlockInfo = label("잠금 ${selected.unlocks ?: 0}회 (${selected.shortOpens}회)", "Unlocks ${selected.unlocks ?: 0} (${selected.shortOpens})")
                                 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -492,8 +493,8 @@ fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = nul
                                 when (viewMode) {
                                     ExplorerViewMode.ROLLING_24H -> {
                                         val windowSamples = visibleSamples.filter { it.timestampMillis >= now - 24 * STAT_HOUR }
-                                        val highScore = windowSamples.maxOfOrNull { it.exactScore } ?: (displayed ?: 80.0)
-                                        val lowScore = windowSamples.minOfOrNull { it.exactScore } ?: (displayed ?: 80.0)
+                                        val highScore = windowSamples.maxOfOrNull { it.exactScore } ?: displayed
+                                        val lowScore = windowSamples.minOfOrNull { it.exactScore } ?: displayed
                                         val rBuckets = buckets.filter { it.start >= now - 24 * STAT_HOUR }
                                         val totalU = rBuckets.sumOf { it.usage ?: 0L }
                                         val totalO = rBuckets.sumOf { it.unlocks ?: 0 }
@@ -514,8 +515,8 @@ fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = nul
                                         }
                                     }
                                     ExplorerViewMode.PERIOD -> {
-                                        val highScore = buckets.maxOfOrNull { it.score?.high ?: 0.0 } ?: 80.0
-                                        val lowScore = buckets.minOfOrNull { it.score?.low ?: 100.0 } ?: 80.0
+                                        val highScore = buckets.mapNotNull { it.score?.high }.maxOrNull()
+                                        val lowScore = buckets.mapNotNull { it.score?.low }.minOrNull()
                                         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
  androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Row(Modifier.padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -544,8 +545,8 @@ fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = nul
                                         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
  androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Row(Modifier.padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                Text(label("최고 ", "Best ") + "$bestName (${points(bestB?.score?.last ?: 0.0)})", fontSize = DigitsTextSize.caption, color = ScoreGreenText, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
-                                                Text(label("주의 ", "Watch ") + "$worstName (${points(worstB?.score?.last ?: 0.0)})", fontSize = DigitsTextSize.caption, color = ScoreRedText, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
+                                                Text(label("최고 ", "Best ") + "$bestName (${points(bestB?.score?.last)})", fontSize = DigitsTextSize.caption, color = ScoreGreenText, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
+                                                Text(label("주의 ", "Watch ") + "$worstName (${points(worstB?.score?.last)})", fontSize = DigitsTextSize.caption, color = ScoreRedText, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
                                             }
                                             val avgUsage = if (validBuckets.isNotEmpty()) validBuckets.sumOf { it.usage ?: 0L } / validBuckets.size else 0L
                                             Text(
@@ -762,27 +763,27 @@ fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = nul
                                 val bestName = bestB?.let { weekdayName(it.start.toInt(), isEn) } ?: "—"
                                 val worstName = worstB?.let { weekdayName(it.start.toInt(), isEn) } ?: "—"
                                 val weekdayAvgScore = summaryBuckets.filter { it.start in 0L..4L && (it.score?.last ?: 0.0) > 0 }
-                                    .mapNotNull { it.score?.last }.takeIf { it.isNotEmpty() }?.average() ?: 80.0
+                                    .mapNotNull { it.score?.last }.takeIf { it.isNotEmpty() }?.average()
                                 val weekendAvgScore = summaryBuckets.filter { it.start in 5L..6L && (it.score?.last ?: 0.0) > 0 }
-                                    .mapNotNull { it.score?.last }.takeIf { it.isNotEmpty() }?.average() ?: 80.0
-                                val diff = weekendAvgScore - weekdayAvgScore
+                                    .mapNotNull { it.score?.last }.takeIf { it.isNotEmpty() }?.average()
+                                val diff = if (weekendAvgScore != null && weekdayAvgScore != null) weekendAvgScore - weekdayAvgScore else null
 
                                 SmallMetric(
                                     title = label("최고 요일", "Best Day"),
                                     value = bestName,
-                                    subtext = "${points(bestB?.score?.last ?: 80.0)}P",
+                                    subtext = pointsWithUnit(bestB?.score?.last),
                                     modifier = Modifier.weight(1f).fillMaxHeight()
                                 )
                                 SmallMetric(
                                     title = label("주의 요일", "Watch Day"),
                                     value = worstName,
-                                    subtext = "${points(worstB?.score?.last ?: 80.0)}P",
+                                    subtext = pointsWithUnit(worstB?.score?.last),
                                     modifier = Modifier.weight(1f).fillMaxHeight()
                                 )
                                 SmallMetric(
                                     title = label("주말 vs 주중", "Weekend vs Wkday"),
-                                    value = "${if (diff >= 0) "+" else ""}${points(diff)}P",
-                                    subtext = label("주말 ${points(weekendAvgScore)}P", "Wknd ${points(weekendAvgScore)}P"),
+                                    value = diff?.let { (if (it >= 0) "+" else "") + pointsWithUnit(it) } ?: "—",
+                                    subtext = label("주말 ${pointsWithUnit(weekendAvgScore)}", "Wknd ${pointsWithUnit(weekendAvgScore)}"),
                                     modifier = Modifier.weight(1f).fillMaxHeight()
                                 )
                             }

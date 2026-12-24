@@ -2794,7 +2794,7 @@ private fun RollingScoreDetailDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(stringResource(R.string.score_points, detail?.finalScore ?: 80), fontSize = DigitsTextSize.heroLarge, fontWeight = FontWeight.Bold)
+                Text(detail?.let { stringResource(R.string.score_points, it.finalScore) } ?: "—", fontSize = DigitsTextSize.heroLarge, fontWeight = FontWeight.Bold)
                 Text(rollingStatusText(detail))
                 BreakdownRow(
                     stringResource(R.string.recent_usage),
