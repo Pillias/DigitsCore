@@ -47,15 +47,15 @@ import com.digitscore.app.i18n.coachActionText
 import com.digitscore.app.i18n.localizedGrade
 import com.digitscore.app.model.ScoreTier
 import com.digitscore.app.ui.MainActivity
-import com.digitscore.app.ui.components.SalamanderGaugeBitmap
+import com.digitscore.app.ui.components.PowerGaugeBitmap
 
 /**
  * 홈 화면 위젯 (2026-11-14: 크기별 4종 → 하나로 통합). 위젯 하나를 놓고 늘리거나 줄이면 크기에 맞는 내용이 나옵니다.
- * - 1칸: 도룡뇽 게이지 · 점수
- * - 가로 2칸: 도룡뇽 게이지 · 점수 · 단계
+ * - 1칸: 전원 버튼 게이지 · 점수
+ * - 가로 2칸: 전원 버튼 게이지 · 점수 · 단계
  * - 2x2: 게이지 · 점수 · 단계 + 할 일 한 줄
  * - 4x2 이상: 게이지 · 점수 · 단계 + 오늘의 목표 3줄 + 할 일 한 줄
- * 글자는 크게, 핵심만 둡니다. 게이지는 앱 안 게이지와 같은 도룡뇽 그림입니다.
+ * 글자는 크게, 핵심만 둡니다. 게이지는 앱 안 게이지와 같은 전원 버튼 그림입니다.
  */
 enum class WidgetKind { SCORE_1X1, TALL_1X2, BAR_2X1, SQUARE_2X2, LARGE_4X2 }
 
@@ -178,7 +178,7 @@ private class WidgetData(
             return WidgetData(
                 score = score,
                 grade = grade,
-                gauge = SalamanderGaugeBitmap.create(context, score, 192),
+                gauge = PowerGaugeBitmap.create(score, 192, androidx.compose.ui.graphics.Color(0x66808C9C)), // 어두운·흰·투명 배경 모두에서 보이는 빈 고리
                 action = action,
                 scoreTarget = snap?.scoreTarget ?: 75,
                 appLabel = appLabel,
@@ -245,7 +245,7 @@ private fun ScoreAndGrade(data: WidgetData, scoreSp: Int, gradeSp: Int) {
 }
 
 /**
- * 1칸: 도룡뇽 아이콘과 점수. Responsive 모드의 LocalSize는 실제 칸이 아니라 경계값(40dp)이라
+ * 1칸: 전원 버튼 게이지와 점수. Responsive 모드의 LocalSize는 실제 칸이 아니라 경계값(40dp)이라
  * 크기를 고정합니다. 좁은 런처 칸(약 56dp)에서도 잘리지 않는 크기입니다.
  */
 @Composable

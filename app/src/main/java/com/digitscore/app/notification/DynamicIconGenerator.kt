@@ -24,8 +24,8 @@ import kotlin.math.roundToInt
  */
 object DynamicIconGenerator {
     // 점수 색은 ScorePalette(ui/theme/Color.kt) 한 곳에서 정합니다.
-    private val RED = String.format("#%06X", com.digitscore.app.ui.theme.ScorePalette.FILL[3].toInt() and 0xFFFFFF)
-    private val GREEN = String.format("#%06X", com.digitscore.app.ui.theme.ScorePalette.FILL[0].toInt() and 0xFFFFFF)
+    /** 빈 고리 색. 앱 아이콘·홈 게이지처럼 고리는 지수만큼 단계 색으로 차고, 나머지는 회색으로 남습니다. */
+    private const val TRACK = 0xFF5C6775.toInt() // 상태바에서 보이도록 앱 게이지 바탕(#2A3546)보다 밝은 회색
 
     fun createScoreBitmapIcon(
         context: Context,
@@ -72,7 +72,7 @@ object DynamicIconGenerator {
                 drawFullPowerSymbol(canvas, size, normalizedScore, tierColor, isProportionMode = false)
             }
             StatusIconStyle.SCORE_PROPORTION -> {
-                // 옵션 1 (기본 권장): 볼드 풀사이즈 전원 심볼 (빨간 베이스 + 녹색 점수 아크 + 티어 스템)
+                // 옵션 1 (기본 권장): 볼드 풀사이즈 전원 심볼 (회색 바탕 + 단계 색 점수 호 + 단계 색 막대)
                 // 여백을 최소화하여 24dp 상태바 캔버스를 140% 꽉 채우고, 외곽 컨투어로 밝은/어두운 배경 동시 대응
                 drawFullPowerSymbol(canvas, size, normalizedScore, tierColor, isProportionMode = true)
             }
@@ -117,24 +117,24 @@ object DynamicIconGenerator {
 
         // 2. 원호 렌더링
         if (isProportionMode) {
-            // 빨간 바탕 원호
-            val redPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            // 회색 바탕 원호
+            val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeCap = Paint.Cap.ROUND
                 this.strokeWidth = strokeWidth
-                color = Color.parseColor(RED)
+                color = TRACK
             }
-            canvas.drawArc(ringBounds, arcStart, fullSweep, false, redPaint)
+            canvas.drawArc(ringBounds, arcStart, fullSweep, false, trackPaint)
 
-            // 점수 비율 녹색 호
+            // 점수 비율만큼 단계 색 호
             if (score > 0) {
-                val greenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     style = Paint.Style.STROKE
                     strokeCap = Paint.Cap.ROUND
                     this.strokeWidth = strokeWidth
-                    color = Color.parseColor(GREEN)
+                    color = tierColor
                 }
-                canvas.drawArc(ringBounds, arcStart, fullSweep * (score / 100f), false, greenPaint)
+                canvas.drawArc(ringBounds, arcStart, fullSweep * (score / 100f), false, fillPaint)
             }
         } else {
             // 티어 단일 색상 원호
@@ -189,24 +189,24 @@ object DynamicIconGenerator {
         canvas.drawArc(ringBounds, arcStart, fullSweep, false, contourPaint)
         canvas.drawLine(cx, stemTop, cx, stemBottom, contourPaint)
 
-        // 빨간 바탕 원호
-        val redPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // 회색 바탕 원호
+        val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
             this.strokeWidth = strokeWidth
-            color = Color.parseColor(RED)
+            color = TRACK
         }
-        canvas.drawArc(ringBounds, arcStart, fullSweep, false, redPaint)
+        canvas.drawArc(ringBounds, arcStart, fullSweep, false, trackPaint)
 
-        // 녹색 점수 호
+        // 단계 색 점수 호
         if (score > 0) {
-            val greenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeCap = Paint.Cap.ROUND
                 this.strokeWidth = strokeWidth
-                color = Color.parseColor(GREEN)
+                color = tierColor
             }
-            canvas.drawArc(ringBounds, arcStart, fullSweep * (score / 100f), false, greenPaint)
+            canvas.drawArc(ringBounds, arcStart, fullSweep * (score / 100f), false, fillPaint)
         }
 
         // 컴팩트 스템
@@ -249,24 +249,24 @@ object DynamicIconGenerator {
         canvas.drawArc(ringBounds, arcStart, fullSweep, false, contourPaint)
         canvas.drawLine(cx, stemTop, cx, stemBottom, contourPaint)
 
-        // 빨간 바탕
-        val redPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // 회색 바탕
+        val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
             this.strokeWidth = strokeWidth
-            color = Color.parseColor(RED)
+            color = TRACK
         }
-        canvas.drawArc(ringBounds, arcStart, fullSweep, false, redPaint)
+        canvas.drawArc(ringBounds, arcStart, fullSweep, false, trackPaint)
 
-        // 녹색 점수 호
+        // 단계 색 점수 호
         if (score > 0) {
-            val greenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeCap = Paint.Cap.ROUND
                 this.strokeWidth = strokeWidth
-                color = Color.parseColor(GREEN)
+                color = tierColor
             }
-            canvas.drawArc(ringBounds, arcStart, fullSweep * (score / 100f), false, greenPaint)
+            canvas.drawArc(ringBounds, arcStart, fullSweep * (score / 100f), false, fillPaint)
         }
 
         // 스템

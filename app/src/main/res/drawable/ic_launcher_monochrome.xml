@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- scripts/art/power_icon.py 로 생성. 손으로 고치지 말고 스크립트를 고쳐 다시 실행하세요. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M68.05,41.39 A21.0,21.0 0 1 1 39.95,41.39" android:strokeColor="#FFFFFFFF" android:strokeWidth="8"
+        android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path android:pathData="M54,29 L54,52" android:strokeColor="#FFFFFFFF" android:strokeWidth="8"
+        android:strokeLineCap="round" android:fillColor="#00000000" />
+</vector>

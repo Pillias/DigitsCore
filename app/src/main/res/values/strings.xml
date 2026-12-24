@@ -195,7 +195,7 @@
     <string name="widget_label_2x2">코어 지수 (할 일)</string>
     <string name="widget_label_4x2">코어 지수 (목표)</string>
     <string name="widget_description_1x1">지금 코어 지수 점수만 보여 줍니다.</string>
-    <string name="widget_description_2x1">도룡뇽 게이지와 점수·단계를 보여 줍니다.</string>
+    <string name="widget_description_2x1">전원 버튼 게이지와 점수·단계를 보여 줍니다.</string>
     <string name="widget_description_2x2">점수·단계와 지금 할 일 한 줄을 보여 줍니다.</string>
     <string name="widget_description_4x2">점수·단계, 오늘의 목표 3가지, 지금 할 일을 보여 줍니다.</string>
 </resources>

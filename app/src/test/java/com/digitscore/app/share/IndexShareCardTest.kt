@@ -20,10 +20,10 @@ class IndexShareCardTest {
 
     @Test
     fun streakLineShowsStageAndOnlyPositiveStreak() {
-        assertEquals("도룡뇽 2단계 · 연속 9일", IndexShareCard.streakLine(2, 9, isEn = false))
-        assertEquals("도룡뇽 1단계", IndexShareCard.streakLine(1, 0, isEn = false))
-        assertEquals("Salamander stage 4 · 31-day streak", IndexShareCard.streakLine(4, 31, isEn = true))
+        assertEquals("연속 기록 2단계 · 연속 9일", IndexShareCard.streakLine(2, 9, isEn = false))
+        assertEquals("연속 기록 1단계", IndexShareCard.streakLine(1, 0, isEn = false))
+        assertEquals("Streak stage 4 · 31-day streak", IndexShareCard.streakLine(4, 31, isEn = true))
         // 저장값이 범위를 벗어나도 1~4단계로 맞춤
-        assertEquals("Salamander stage 4", IndexShareCard.streakLine(7, 0, isEn = true))
+        assertEquals("Streak stage 4", IndexShareCard.streakLine(7, 0, isEn = true))
     }
 }

@@ -195,7 +195,7 @@
     <string name="widget_label_2x2">Core Index (next step)</string>
     <string name="widget_label_4x2">Core Index (goals)</string>
     <string name="widget_description_1x1">Shows your current Core Index score.</string>
-    <string name="widget_description_2x1">Shows the salamander gauge with score and level.</string>
+    <string name="widget_description_2x1">Shows the power-button gauge with score and level.</string>
     <string name="widget_description_2x2">Shows score, level and one next step.</string>
     <string name="widget_description_4x2">Shows score, level, today\'s three goals and the next step.</string>
 </resources>
