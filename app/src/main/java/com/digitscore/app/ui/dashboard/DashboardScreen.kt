@@ -333,7 +333,8 @@ fun DashboardScreen(
             }.getOrDefault(HomeSelfComparison())
         }
     }
-    val firstScore = remember(currentScore, nowMillis) { com.digitscore.app.data.InitialScoreSeeder.notice(context, nowMillis) }
+    // nowMillis는 1분마다 바뀌어 첫 점수를 만든 시각보다 앞설 수 있으므로, 비교는 지금 시각으로 합니다.
+    val firstScore = remember(currentScore, rollingScoreDetail, nowMillis) { com.digitscore.app.data.InitialScoreSeeder.notice(context) }
     val headline = HomeHeadline.choose(restGainPoints, firstScore, selfComparison.usualDiff, selfComparison.yesterdayDiff)
     val todayTopApps = rememberTodayTopApps(appsUsage)
 
