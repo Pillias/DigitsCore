@@ -670,7 +670,7 @@ fun DashboardScreen(
                     }
                 }
 
-                // 연속 일수 · 도장 · 도룡뇽 단계
+                // 연속 일수 · 도장 · 연속 기록 단계
                 item(key = "home_streak") {
                     val personalBest = remember(rewardState) { com.digitscore.app.data.DailyGoalStore.getPersonalBest(context) }
                     StreakRewardRow(
@@ -1217,11 +1217,11 @@ private fun ThreeGoalsDashboardCard(
                     if (isEn) {
                         "Three goals are set for you each day (05:00 to 05:00).\n\n" +
                         "• Meet all three for a stamp; 3 stamps give a streak shield.\n" +
-                        "• Your salamander grows at 7, 14 and 30 days in a row."
+                        "• Your streak stage goes up at 7, 14 and 30 days in a row."
                     } else {
                         "매일(05:00~다음 날 05:00) 목표 3가지가 자동으로 정해집니다.\n\n" +
                         "• 3가지를 다 지키면 스탬프, 스탬프 3개면 연속 기록 보호권을 받습니다.\n" +
-                        "• 도룡뇽은 연속 7·14·30일에 자랍니다."
+                        "• 연속 기록 단계는 연속 7·14·30일에 올라갑니다."
                     },
                     fontSize = DigitsTextSize.body,
                     lineHeight = 20.sp
@@ -4561,7 +4561,7 @@ private fun CoreIndexHelpDialog(isEn: Boolean, onDismiss: () -> Unit) {
 }
 
 /**
- * 홈 첫 화면 한 장: 위 1/2 큰 도룡뇽 게이지, 가운데 1/4 최근 24시간 그래프, 아래 1/4 오늘 목표 링.
+ * 홈 첫 화면 한 장: 위 1/2 큰 전원 버튼 게이지, 가운데 1/4 최근 24시간 그래프, 아래 1/4 오늘 목표 링.
  * [height]는 화면(목록) 높이입니다. 게이지와 그래프 카드는 자리만 잡고(누르기·화면 읽기 담당),
  * 그림은 위에 겹친 [HomeMorphLayer]가 그려 위로 밀 때 작은 머리줄로 이어서 줄어듭니다.
  * [progress]는 위로 민 정도(0 = 처음, 1 = 펼침)입니다.
@@ -4987,7 +4987,7 @@ private fun HomeMorphLayer(
                 }
             }
         }
-        // 도룡뇽 게이지: 처음 크기로 그리고 크기·위치만 옮깁니다(같은 그림이 줄어듦).
+        // 전원 버튼 게이지: 처음 크기로 그리고 크기·위치만 옮깁니다(같은 그림이 줄어듦).
         Box(
             Modifier
                 .placeAt { androidx.compose.ui.geometry.Rect(0f, 0f, gaugeStart.width, gaugeStart.height) }

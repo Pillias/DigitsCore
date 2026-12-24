@@ -7,9 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
-import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import com.digitscore.app.R
 import com.digitscore.app.model.StreakRewards
 import com.digitscore.app.ui.theme.ScorePalette
 import java.io.File
@@ -18,7 +16,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 지금 코어 지수와 도룡뇽을 담은 공유 카드 (v0.9.44).
+ * 지금 코어 지수와 연속 기록 단계를 담은 공유 카드 (v0.9.44).
  * 인터넷 권한 없이 이미지 한 장을 만들어 Android 공유 시트로 넘깁니다.
  * 앱 이름·사용 시간·잠금 해제 수는 담지 않습니다(지수 하나 원칙과 사생활 보호).
  */
@@ -44,9 +42,9 @@ object IndexShareCard {
     fun streakLine(stage: Int, streakDays: Int, isEn: Boolean): String {
         val s = stage.coerceIn(1, StreakRewards.MAX_STAGE)
         return when {
-            streakDays <= 0 -> if (isEn) "Salamander stage $s" else "도룡뇽 ${s}단계"
-            isEn -> "Salamander stage $s · $streakDays-day streak"
-            else -> "도룡뇽 ${s}단계 · 연속 ${streakDays}일"
+            streakDays <= 0 -> if (isEn) "Streak stage $s" else "연속 기록 ${s}단계"
+            isEn -> "Streak stage $s · $streakDays-day streak"
+            else -> "연속 기록 ${s}단계 · 연속 ${streakDays}일"
         }
     }
 
@@ -68,22 +66,16 @@ object IndexShareCard {
         val sub = if (c.isEn) "Core Index · last 24 hours · ${c.dateText}" else "코어 지수 · 최근 24시간 · ${c.dateText}"
         canvas.drawText(sub, cx, 188f, text(32f, TEXT_SUB))
 
-        // 가운데: 홈 첫 화면과 같은 도룡뇽 게이지, 지수와 단계는 링 안쪽(가운데 막대 아래)에
+        // 가운데: 홈 첫 화면과 같은 전원 버튼 게이지, 지수와 단계는 링 안쪽(가운데 막대 아래)에
         val gaugeSize = 600
         val cy = 500f
-        val gauge = com.digitscore.app.ui.components.SalamanderGaugeBitmap.create(context, c.score, gaugeSize)
+        val gauge = com.digitscore.app.ui.components.PowerGaugeBitmap.create(c.score, gaugeSize)
         canvas.drawBitmap(gauge, cx - gaugeSize / 2f, cy - gaugeSize / 2f, null)
         val unit = gaugeSize / 236f
         canvas.drawText(c.score.toString(), cx, cy + 36f * unit, text(64f * unit, TEXT_MAIN, bold))
         canvas.drawText(c.tierName, cx, cy + 60f * unit, text(14f * unit, accent, bold))
 
-        // 아래: 도룡뇽과 연속 기록
-        val stageRes = when (c.salamanderStage.coerceIn(1, StreakRewards.MAX_STAGE)) {
-            1 -> R.drawable.ic_salamander_stage1
-            2 -> R.drawable.ic_salamander_stage2
-            3 -> R.drawable.ic_salamander_stage3
-            else -> R.drawable.ic_salamander_stage4
-        }
+        // 아래: 연속 기록 단계(작은 고리가 단계만큼 참)
         val line = streakLine(c.salamanderStage, c.streakDays, c.isEn)
         val linePaint = text(40f, TEXT_MAIN, bold).apply { textAlign = Paint.Align.LEFT }
         val icon = 110
@@ -91,10 +83,9 @@ object IndexShareCard {
         val rowWidth = icon + gap + linePaint.measureText(line)
         val left = cx - rowWidth / 2f
         val rowTop = 820
-        ContextCompat.getDrawable(context, stageRes)?.let { d ->
-            d.setBounds(left.toInt(), rowTop, left.toInt() + icon, rowTop + icon)
-            d.draw(canvas)
-        }
+        val stage = c.salamanderStage.coerceIn(1, StreakRewards.MAX_STAGE)
+        val stageIcon = com.digitscore.app.ui.components.PowerGaugeBitmap.create(stage * 100 / StreakRewards.MAX_STAGE, icon, tint = com.digitscore.app.ui.theme.ScoreGreen)
+        canvas.drawBitmap(stageIcon, left, rowTop.toFloat(), null)
         canvas.drawText(line, left + icon + gap, rowTop + icon / 2f + 14f, linePaint)
 
         // 맨 아래: 한 줄 소개

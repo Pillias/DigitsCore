@@ -1,6 +1,7 @@
 package com.digitscore.app.ui.components
 
 import com.digitscore.app.ui.theme.scoreTextColor
+import com.digitscore.app.ui.theme.isDark
 import com.digitscore.app.ui.theme.DigitsTextSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -37,8 +38,7 @@ import com.digitscore.app.ui.theme.ScoreRed
 import com.digitscore.app.ui.theme.ScoreYellow
 
 /**
- * 앱 아이콘과 같은 모양: 도룡뇽 몸이 점수 비율만큼 빨간 링을 덮고, 머리가 그 끝에서 빨간 링을 먹습니다.
- * 중앙 막대와 도룡뇽 몸 색·표정은 점수 단계를 따릅니다.
+ * 앱 아이콘과 같은 전원 버튼 모양: 고리가 점수 비율만큼 단계 색으로 찹니다. 가운데 막대도 단계 색입니다.
  * 점수와 등급 텍스트는 아이콘 아래에 깔끔하게 분리 배치합니다.
  */
 @Composable
@@ -57,6 +57,7 @@ fun CoreIndexGauge(
         anim.animateTo(normalizedScore.toFloat(), tween(durationMillis = if (celebrate) 1400 else 700))
     }
     val animatedScore = anim.value
+    val track = if (MaterialTheme.colorScheme.isDark) PowerGaugeTrack.dark else PowerGaugeTrack.light
     val tierColor = coreIndexTierColor(normalizedScore)
 
     Column(
@@ -64,9 +65,9 @@ fun CoreIndexGauge(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // 앱 아이콘과 같은 도룡뇽 게이지: 몸이 지수만큼 링을 덮고, 아이콘의 머리 그림이 남은 빨간 링을 먹습니다.
+        // 앱 아이콘과 같은 전원 버튼 게이지
         Canvas(modifier = Modifier.size(iconSize)) {
-            drawSalamanderGauge(animatedScore, com.digitscore.app.model.ScoreTier.fromScore(normalizedScore.coerceAtLeast(1)))
+            drawPowerGauge(animatedScore, track)
         }
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -98,7 +99,7 @@ fun CoreIndexGauge(
 fun coreIndexTierColor(score: Int): Color = Color(com.digitscore.app.ui.theme.ScorePalette.fillArgb(score))
 
 /**
- * 홈 첫 화면의 큰 도룡뇽 게이지. 링 안쪽(가운데 막대 아래)에 지수와 단계를 크게 넣습니다.
+ * 홈 첫 화면의 큰 전원 버튼 게이지. 링 안쪽(가운데 막대 아래)에 지수와 단계를 크게 넣습니다.
  * 링 크기에 맞춰 글자 크기를 정하므로 글자 크기 설정과 상관없이 링 밖으로 넘치지 않습니다
  * (화면 읽기는 [contentDescription] 한 문장으로 읽힘).
  */
@@ -117,6 +118,7 @@ fun CoreIndexGaugeLarge(
         if (celebrate) anim.snapTo(0f)
         anim.animateTo(normalizedScore.toFloat(), tween(durationMillis = if (celebrate) 1400 else 700))
     }
+    val track = if (MaterialTheme.colorScheme.isDark) PowerGaugeTrack.dark else PowerGaugeTrack.light
     val density = androidx.compose.ui.platform.LocalDensity.current
     // 아이콘 좌표 단위(링 지름 171 = 236 중) → dp
     val unit = size.value / 236f
@@ -130,7 +132,7 @@ fun CoreIndexGaugeLarge(
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(size)) {
-            drawSalamanderGauge(anim.value, com.digitscore.app.model.ScoreTier.fromScore(normalizedScore.coerceAtLeast(1)))
+            drawPowerGauge(anim.value, track)
         }
         // 링 중심은 캔버스 가운데보다 8단위 아래, 가운데 막대 끝은 중심 위 40단위. 숫자는 그 아래 칸 가운데.
         Column(
