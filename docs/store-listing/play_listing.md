@@ -22,7 +22,7 @@ v1.1 스크린샷(2026-12-01, 홈 1·2번은 2026-12-02 다시)은 에뮬레이�
 | 1 | 홈 첫 화면 (지수·그래프·목표 링) | 폰 사용을 점수 하나로 / 강제 잠금 없이, 사용과 휴식의 균형을 1~99점으로 | Your phone use in one score / No forced locks. Use and rest as one 1–99 index |
 | 2 | 위로 민 홈 (평균과 비교) | 다른 사용자 평균과 비교 / 원하는 사람만 참여, 순위 없이 내 위치만 | Compare with other users / Opt-in, no rankings, just where you stand |
 | 3 | 통계 | 언제 많이 썼는지 한눈에 / 시간별·일별·요일별 지수와 사용 흐름 | See when you used it most / Hourly, daily and weekday views |
-| 4 | 공유 카드 | 오늘의 지수를 나눠 보세요 / 도룡뇽과 함께 카드 한 장으로 공유 | Share today's index / One card with your salamander |
+| 4 | 공유 카드 | 오늘의 지수를 나눠 보세요 / 지수와 연속 기록을 카드 한 장으로 | Share today's index / Your index and streak on one card |
 
 ---
 
@@ -67,8 +67,8 @@ DigitsCore: 스크린타임·핸드폰 사용시간
 • 지금 지수가 평소보다 몇 점 높은지 낮은지 바로 보여 줍니다.
 • 매주 지난주와 비교한 리포트를 받고, 관리 앱을 가장 적게 쓴 날 같은 내 기록을 갱신해 갑니다.
 
-■ 연속 기록과 도룡뇽
-• 목표를 지킨 날이 이어지면 도룡뇽이 자랍니다.
+■ 연속 기록
+• 목표를 지킨 날이 이어지면 연속 기록 단계가 오릅니다.
 • 보호권이 있으면 놓친 하루에도 기록이 이어집니다.
 
 ■ 화면 신호등
@@ -144,8 +144,8 @@ The name carries two meanings: the Score of a digital detox, and the Core of you
 • See right away how many points you are above or below your usual.
 • Get a weekly report compared with the week before, and beat your own records like your lowest managed-app day.
 
-■ Streaks and the salamander
-• Your salamander grows as goal days add up.
+■ Streaks
+• Your streak stage goes up as goal days add up.
 • A shield keeps your streak alive on a missed day.
 
 ■ Screen-edge light
