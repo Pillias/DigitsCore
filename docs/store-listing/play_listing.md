@@ -1,6 +1,6 @@
 # Google Play 스토어 등록정보
 
-기준 빌드: v1.0.0 (2026-11-25 준비, v0.9.47과 기능 같음). Play Console → 사용자 늘리기 → 스토어 등록정보에 언어별로 붙여 넣습니다.
+기준 빌드: v1.1.6 (2026-12-25 준비). Play Console → 사용자 늘리기 → 스토어 등록정보에 언어별로 붙여 넣습니다.
 제한: 앱 이름 30자, 짧은 설명 80자, 자세한 설명 4,000자. 짧은 설명에 엔 대시(–)를 쓰면 Play가 가이드라인 경고를 냅니다.
 기능이나 권한이 바뀌면 이 파일을 같은 변경에서 고칩니다. 문구의 기준은 [제품 원칙](../PRODUCT_PRINCIPLES.md)입니다(점수 하나로 어제·최근의 나와 비교해 나아지고 싶게, 막지 않음).
 앱 이름을 바꾸면 다시 심사를 받고, 진행 중인 검토가 있으면 처음부터 다시 시작합니다. 검토가 없을 때 바꿉니다.
@@ -10,19 +10,21 @@
 `java scripts/store/CaptionScreenshots.java`가 `store_assets/screenshots/raw/{ko,en}/01~04.png` 원본에 문구를 얹어 `store_assets/screenshots/{ko,en}/`에 만듭니다. 문구는 스크립트 안에 있습니다.
 원본은 실제 기기의 release 빌드로 며칠 쓴 뒤 찍습니다(앱 이름이 "DigitsCore Dev"로 보이거나 기록이 0min이면 안 됨). 다른 사람의 앱 이름·알림이 보이지 않게 하고, 원본 폴더는 git에 넣지 않습니다.
 
-v1.1 스크린샷(2026-12-01, 홈 1·2번은 2026-12-02 다시)은 에뮬레이터에서 찍었습니다.
+v1.1.6 스크린샷(2026-12-25)은 에뮬레이터에서 찍었습니다.
 1. `StoreDemoSeed`(androidTest, `seedStoreDemo=true`일 때만 에뮬레이터에서 돎)로 14일 치 시험 기록을 넣습니다. `connectedDebugAndroidTest`는 끝나고 앱을 지우므로 `am instrument`로 실행합니다.
 2. 실제로 YouTube·Chrome을 쓰고 잠금 해제를 몇 번 합니다. 에뮬레이터는 잠금 화면이 꺼져 있으면 잠금 해제가 기록되지 않으니 `adb shell locksettings set-disabled false`로 켜고 찍은 뒤 되돌립니다.
 3. `app/src/debug/res/values*/strings.xml`의 이름을 잠시 "DigitsCore"로 바꾼 빌드로 찍고 되돌립니다.
 4. 상태 표시줄은 SystemUI 데모 모드(9:30, 배터리 가득)를 씁니다.
-5. 다른 사용자 평균은 네트워크를 끈 채 참여해 추정 평균을 보여 주고, 찍은 뒤 참여를 끕니다(서버로 보낸 것 없음).
+5. 네트워크를 끄고 찍습니다. 다른 사용자 평균에는 참여하지 않습니다(서버로 보낸 것 없음).
 
 | 순서 | 화면 | ko 문구 | en 문구 |
 |---|---|---|---|
 | 1 | 홈 첫 화면 (지수·나와 비교·그래프) | 폰 사용을 점수 하나로 / 강제 잠금 없이, 사용과 휴식의 균형을 1~99점으로 | Your phone use in one score / No forced locks. Use and rest as one 1–99 index |
-| 2 | 위로 민 홈 (평균과 비교) | 다른 사용자 평균과 비교 / 원하는 사람만 참여, 순위 없이 내 위치만 | Compare with other users / Opt-in, no rankings, just where you stand |
+| 2 | 위로 민 홈 (목표·연속 기록) | 목표는 세 가지면 충분해요 / 한도에 닿아도 막지 않고, 연속 기록으로 이어 가요 | Three simple daily goals / No blocking at the limit, just a streak to keep |
 | 3 | 통계 | 언제 많이 썼는지 한눈에 / 시간별·일별·요일별 지수와 사용 흐름 | See when you used it most / Hourly, daily and weekday views |
 | 4 | 공유 카드 | 오늘의 지수를 나눠 보세요 / 지수와 연속 기록을 카드 한 장으로 | Share today's index / Your index and streak on one card |
+
+아이콘은 `scripts/art/power_icon.py`, 대표 이미지(언어별)는 `scripts/art/feature_graphic.py`로 만듭니다.
 
 ---
 
