@@ -1003,25 +1003,30 @@ fun PresetModeScreen(
                                     }
                                     }
                                     Text(
-                                        text = if (isEn) "Repeats every half-interval while you keep using."
-                                               else "계속 쓰면 절반 간격으로 다시 알려 줍니다.",
+                                        text = if (isEn) "Repeats every half-interval while you keep using. The edge gets wider and pulses once more each time, up to the third."
+                                               else "계속 쓰면 절반 간격으로 다시 알려 줍니다. 세 번째까지 테두리가 넓어지고 한 번씩 더 깜빡입니다.",
                                         fontSize = DigitsTextSize.caption,
                                         color = MaterialTheme.colorScheme.outline
                                     )
                                 }
 
-                                // 3) 미리보기 버튼
+                                // 3) 미리보기 버튼: 누를 때마다 1 → 2 → 3단계
+                                var greenLevel by remember { mutableStateOf(0) }
+                                var redLevel by remember { mutableStateOf(0) }
+                                fun nextPreview(level: Int) = level % com.digitscore.app.notification.EdgeLightLevel.MAX + 1
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     OutlinedButton(
                                         onClick = {
+                                            greenLevel = nextPreview(greenLevel)
                                             EdgeLightingOverlayManager.showEdgeWarning(
                                                 context,
+                                                level = greenLevel,
                                                 isStudyGreen = true,
                                                 isPreview = true,
-                                                labelText = if (isEn) "Preview · 50min focus · Rest eyes" else "미리보기 · 50min 집중 · 휴식 권장"
+                                                labelText = if (isEn) "Preview $greenLevel of 3 · ${studyTriggerMins * (greenLevel + 1) / 2}min focus · Rest eyes" else "미리보기 ${greenLevel}/3 · ${studyTriggerMins * (greenLevel + 1) / 2}min 집중 · 휴식 권장"
                                             )
                                         },
                                         modifier = Modifier.weight(1f),
@@ -1040,11 +1045,13 @@ fun PresetModeScreen(
                                     }
                                     OutlinedButton(
                                         onClick = {
+                                            redLevel = nextPreview(redLevel)
                                             EdgeLightingOverlayManager.showEdgeWarning(
                                                 context,
+                                                level = redLevel,
                                                 isStudyGreen = false,
                                                 isPreview = true,
-                                                labelText = if (isEn) "Preview · 30min continuous · Overuse" else "미리보기 · 30min 연속 · 과몰입 주의"
+                                                labelText = if (isEn) "Preview $redLevel of 3 · ${managedTriggerMins * (redLevel + 1) / 2}min in a row" else "미리보기 ${redLevel}/3 · ${managedTriggerMins * (redLevel + 1) / 2}min 연속"
                                             )
                                         },
                                         modifier = Modifier.weight(1f),

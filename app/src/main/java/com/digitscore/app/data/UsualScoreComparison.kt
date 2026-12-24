@@ -32,6 +32,51 @@ object UsualScoreComparison {
     fun difference(samples: List<CoreIndexSampleEntity>, currentExactScore: Double, nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Int? =
         usualScore(samples, nowMillis, zone)?.let { kotlin.math.round(currentExactScore - it).toInt() }
 
+    /** 표본은 화면이 켜진 동안만 쌓이므로, 어제 그 시각에 화면이 꺼져 있었으면 이 시간 안의 가장 가까운 기록을 씁니다. */
+    private const val YESTERDAY_REACH_MILLIS = 2 * 3_600_000L
+
+    /** 지금 − 어제 같은 시각(±30분 중간값, 없으면 2시간 안의 가장 가까운 기록). 어제 기록이 없으면 null. */
+    fun yesterdayDifference(samples: List<CoreIndexSampleEntity>, currentExactScore: Double, nowMillis: Long): Int? {
+        val center = nowMillis - DAY_MILLIS
+        val near = samples.filter { kotlin.math.abs(it.timestampMillis - center) <= WINDOW_MINUTES * 60_000L }
+        val yesterday = if (near.isNotEmpty()) median(near.map { it.exactScore }) else samples
+            .minByOrNull { kotlin.math.abs(it.timestampMillis - center) }
+            ?.takeIf { kotlin.math.abs(it.timestampMillis - center) <= YESTERDAY_REACH_MILLIS }?.exactScore ?: return null
+        return kotlin.math.round(currentExactScore - yesterday).toInt()
+    }
+
+    /** 그래프에 겹칠 내 평소 범위의 한 점 */
+    data class RangePoint(val timestampMillis: Long, val low: Double, val high: Double)
+
+    /**
+     * 최근 24시간 매시 정각의 내 평소 범위: 지난 14일 같은 시각 지수의 아래쪽 1/4~위쪽 1/4.
+     * 표본이 있는 날이 7일 미만인 시각은 뺍니다. 다른 사용자 값은 쓰지 않습니다.
+     */
+    fun usualRange(samples: List<CoreIndexSampleEntity>, nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): List<RangePoint> {
+        val windowStart = nowMillis - DAY_MILLIS
+        val earliest = windowStart - LOOKBACK_DAYS * DAY_MILLIS
+        val byDay = samples.asSequence()
+            .filter { it.timestampMillis in earliest until windowStart }
+            .groupBy { Instant.ofEpochMilli(it.timestampMillis).atZone(zone).toLocalDate() }
+            .mapValues { (_, rows) -> rows.map { minuteOfDay(it.timestampMillis, zone) to it.exactScore } }
+        val hour = DAY_MILLIS / 24
+        return generateSequence(windowStart / hour * hour) { it + hour }.takeWhile { it <= nowMillis + hour }.mapNotNull { ts ->
+            val minute = minuteOfDay(ts, zone)
+            val days = byDay.values.mapNotNull { rows ->
+                rows.filter { circularDistance(it.first, minute) <= WINDOW_MINUTES }.map { it.second }
+                    .takeIf { it.isNotEmpty() }?.let(::median)
+            }.sorted()
+            if (days.size < MIN_DAYS) null else RangePoint(ts, quantile(days, 0.25), quantile(days, 0.75))
+        }.toList()
+    }
+
+    private fun quantile(sorted: List<Double>, q: Double): Double {
+        val position = (sorted.size - 1) * q
+        val low = position.toInt()
+        val high = minOf(low + 1, sorted.size - 1)
+        return sorted[low] + (sorted[high] - sorted[low]) * (position - low)
+    }
+
     private fun minuteOfDay(ts: Long, zone: ZoneId): Int =
         Instant.ofEpochMilli(ts).atZone(zone).let { it.hour * 60 + it.minute }
 

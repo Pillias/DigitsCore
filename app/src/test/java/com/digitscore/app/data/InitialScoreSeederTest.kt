@@ -38,9 +38,29 @@ class InitialScoreSeederTest {
     }
 
     @Test
-    fun shortHistoryStartsAtDefault() {
-        val uses = listOf(use(now - 3 * hour, 20, managed = true))
-        assertNull(InitialScoreSeeder.compute(uses, emptyList(), historyStart, now, zone))
+    fun shortHistoryShowsAPredictedScore() {
+        val start = now - 5 * hour
+        fun short(vararg uses: CumulativeUse) = InitialScoreSeeder.compute(uses.toList(), emptyList(), historyStart, now, zone)!!
+        val heavy = short(use(start, 200, managed = true))
+        val light = short(use(start, 5, managed = false))
+        assertTrue(InitialScoreSeeder.isPredicted(heavy))
+        val heavyScore = CumulativeScoreStore.detail(heavy).finalScore
+        val lightScore = CumulativeScoreStore.detail(light).finalScore
+        assertTrue("heavy=$heavyScore light=$lightScore", heavyScore < lightScore - 5)
+        assertTrue("heavy=$heavyScore light=$lightScore", heavyScore in 40..74 && lightScore in 75..95)
+    }
+
+    @Test
+    fun aFewMinutesOfUseStayNearATypicalDay() {
+        val start = now - 10 * minute
+        val predicted = InitialScoreSeeder.predictedStart(listOf(use(start, 8, managed = true)), start, now, zone)
+        assertTrue("predicted=$predicted", predicted in 65.0..80.0)
+    }
+
+    @Test
+    fun longHistoryIsNotAPrediction() {
+        val record = InitialScoreSeeder.compute(listOf(use(at(1, 9), 15, managed = false)), emptyList(), historyStart, now, zone)!!
+        assertEquals(false, InitialScoreSeeder.isPredicted(record))
     }
 
     @Test

@@ -37,7 +37,8 @@ data class DailySummary(
     val coveragePct: Int,
     val imported: Boolean,
     val device: DeviceInfo,
-    val appUse: AppUse
+    /** 앱·위젯 사용 안내를 보고 참여한 사람만. 그 전에 참여했으면 null(보내지 않음). */
+    val appUse: AppUse?
 ) {
     data class DeviceInfo(val maker: String, val androidMajor: Int, val modelVersion: Int, val appVersion: String)
 
@@ -85,12 +86,14 @@ data class DailySummary(
             put("model", device.modelVersion)
             put("app", device.appVersion)
         })
-        put("appUse", JSONObject().apply {
-            put("opens", appUse.opens)
-            put("min", appUse.minutes)
-            put("widget", appUse.widgetPlaced)
-            put("widgetTaps", appUse.widgetTaps)
-        })
+        appUse?.let { use ->
+            put("appUse", JSONObject().apply {
+                put("opens", use.opens)
+                put("min", use.minutes)
+                put("widget", use.widgetPlaced)
+                put("widgetTaps", use.widgetTaps)
+            })
+        }
     }
 
     companion object {
@@ -146,7 +149,8 @@ data class DailySummary(
             device: DeviceInfo,
             ownPackage: String,
             widgetPlaced: Boolean,
-            widgetTaps: Int
+            widgetTaps: Int,
+            includeAppUse: Boolean
         ): DailySummary? {
             val dayStart = date.atStartOfDay(zone).toInstant().toEpochMilli()
             val dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
@@ -192,7 +196,7 @@ data class DailySummary(
                     minutes = ((own.sumOf { it.usageMillis } + 30_000L) / 60_000L).toInt().coerceIn(0, 1440),
                     widgetPlaced = widgetPlaced,
                     widgetTaps = widgetTaps.coerceIn(0, 1000)
-                )
+                ).takeIf { includeAppUse }
             )
         }
 

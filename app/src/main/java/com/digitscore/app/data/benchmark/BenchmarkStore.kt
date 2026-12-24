@@ -18,6 +18,7 @@ import java.time.LocalDate
 object BenchmarkStore {
     private const val PREFS = "benchmark_participation"
     private const val KEY_ENABLED = "enabled"
+    private const val KEY_APP_USE = "app_use_included"
     private const val KEY_JOINED = "joined_date"
     private const val KEY_AGE = "age_band"
     private const val KEY_GENDER = "gender"
@@ -41,6 +42,10 @@ object BenchmarkStore {
 
     fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_ENABLED, false)
 
+    /** 앱·위젯 사용도 보낸다는 안내를 보고 참여했는지. 1.1.5 이하에서 참여한 사람은 false로 남습니다. */
+    fun includesAppUse(context: Context): Boolean =
+        prefs(context).run { getBoolean(KEY_ENABLED, false) && getBoolean(KEY_APP_USE, false) }
+
     /** 참여 여부를 화면이 바로 따라가게 합니다(참여하자마자 추정 평균을 보여 주기 위함). */
     fun enabledState(context: Context): StateFlow<Boolean> = synchronized(lock) {
         enabledFlow ?: MutableStateFlow(isEnabled(context)).also { enabledFlow = it }
@@ -63,6 +68,7 @@ object BenchmarkStore {
         val ids = ParticipantIds.ensureCurrent(ParticipantIds.State(null, idState(context).allEntries()), nowMillis)
         prefs(context).edit()
             .putBoolean(KEY_ENABLED, true)
+            .putBoolean(KEY_APP_USE, true)
             .putString(KEY_JOINED, today.toString())
             .putString(KEY_AGE, profile.ageBand.wire)
             .putString(KEY_GENDER, profile.gender.wire)
@@ -91,6 +97,7 @@ object BenchmarkStore {
             .clear()
             .putString(KEY_PENDING_DELETE, JSONArray(pending).toString())
             .commit()
+        com.digitscore.app.widget.WidgetUseStore.clear(context)
         tableFlow.value = null
         enabledFlow?.value = false
     }

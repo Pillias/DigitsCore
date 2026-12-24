@@ -80,12 +80,13 @@ class DailySummaryTest {
         impacts: List<ScoreImpactHourEntity> = listOf(
             ScoreImpactHourEntity(dayStart + 9 * hour, "", observedMillis = 12 * hour, firstAt = 0, lastAt = 0),
             ScoreImpactHourEntity(dayStart + 9 * hour, StatisticsStore.UNLOCK_IMPACT_KEY, loss = 1.26, recovery = 0.1, firstAt = 0, lastAt = 0)
-        )
+        ),
+        includeAppUse: Boolean = true
     ) = DailySummary.build(
         pid = "pid", date = date, zone = zone, profile = BenchmarkProfile(lifestyle = Lifestyle.WORKER),
         scoreHours = scores, usageHours = usage, impacts = impacts, longestRestMinutes = 124,
         goalSet = true, goalsMet = 2, streak = 9, daysSinceFirstRecord = 40, imported = false, device = device,
-        ownPackage = "com.digitscore.app", widgetPlaced = true, widgetTaps = 4
+        ownPackage = "com.digitscore.app", widgetPlaced = true, widgetTaps = 4, includeAppUse = includeAppUse
     )
 
     @Test
@@ -117,6 +118,14 @@ class DailySummaryTest {
         assertEquals("30+", s.usagePeriod)
         assertEquals(DayType.WEEKDAY, s.dayType)
         assertEquals(540, s.tzOffsetMinutes)
+    }
+
+    @Test
+    fun leavesOutAppUseForThoseWhoJoinedBeforeItWasExplained() {
+        val s = requireNotNull(build(includeAppUse = false))
+        assertNull(s.appUse)
+        assertFalse(s.toJson().has("appUse"))
+        assertEquals(80, s.finalScore)
     }
 
     @Test

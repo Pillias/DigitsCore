@@ -32,6 +32,7 @@ object WidgetUseStore {
     }.getOrDefault(false)
 
     fun recordTap(context: Context, today: LocalDate = LocalDate.now(ZoneId.systemDefault())) {
+        if (!com.digitscore.app.data.benchmark.BenchmarkStore.includesAppUse(context)) return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val key = today.toString()
         val cutoff = today.minusDays(KEEP_DAYS).toString()
@@ -39,6 +40,10 @@ object WidgetUseStore {
             prefs.all.keys.filter { it < cutoff }.forEach { remove(it) }
             putInt(key, prefs.getInt(key, 0) + 1)
         }.apply()
+    }
+
+    fun clear(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
     }
 
     fun taps(context: Context, date: LocalDate): Int =

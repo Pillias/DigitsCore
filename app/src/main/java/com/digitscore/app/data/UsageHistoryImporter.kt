@@ -50,6 +50,11 @@ object UsageHistoryImporter {
     internal fun isWithinQuietStart(startedAtMillis: Long, nowMillis: Long): Boolean =
         startedAtMillis > 0L && nowMillis >= startedAtMillis && nowMillis - startedAtMillis < QUIET_START_MILLIS
 
+    /** 처음 측정을 시작한 시각. 이 값이 생기기 전부터 쓰던 사용자는 0입니다. */
+    fun getFirstTrackingStartedAt(context: Context): Long =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getLong(KEY_FIRST_TRACKING_STARTED_AT, 0L)
+
     fun isFirstTrackingStarted(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return prefs.getBoolean(KEY_FIRST_TRACKING_STARTED, false)

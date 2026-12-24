@@ -53,6 +53,7 @@ object PrivacyDataManager {
         }
         com.digitscore.app.data.inbox.InboxStore.clearAll(appContext)
         com.digitscore.app.data.notifications.NotificationCutStore.clearAll(appContext)
+        com.digitscore.app.widget.WidgetUseStore.clear(appContext)
         appContext.getSharedPreferences("tracking_state", Context.MODE_PRIVATE)
             .edit()
             .clear()
