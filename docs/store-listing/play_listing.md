@@ -25,6 +25,7 @@ v1.1.6 스크린샷(2026-12-25)은 에뮬레이터에서 찍었습니다.
 | 4 | 공유 카드 | 오늘의 지수를 나눠 보세요 / 지수와 연속 기록을 카드 한 장으로 | Share today's index / Your index and streak on one card |
 
 아이콘은 `scripts/art/power_icon.py`, 대표 이미지(언어별)는 `scripts/art/feature_graphic.py`로 만듭니다.
+Play의 'AI 애셋 선언'에서는 아이콘과 대표 이미지에만 AI 라벨을 붙이고, 실제 앱 화면인 스크린샷에는 붙이지 않습니다(2026-12-25 결정).
 
 ---
 
