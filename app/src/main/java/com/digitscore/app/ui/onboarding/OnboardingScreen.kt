@@ -1,14 +1,22 @@
 package com.digitscore.app.ui.onboarding
 
 import android.Manifest
+import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,37 +27,28 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.QueryStats
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -57,19 +56,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import com.digitscore.app.R
 import com.digitscore.app.data.UsageStatsHelper
+import com.digitscore.app.ui.MainActivity
+import com.digitscore.app.ui.components.PowerGaugeTrack
 import com.digitscore.app.ui.components.ResponsiveContent
+import com.digitscore.app.ui.components.drawPowerGauge
 import com.digitscore.app.ui.privacy.PrivacyPolicyDialog
 import com.digitscore.app.ui.theme.DigitsShape
 import com.digitscore.app.ui.theme.DigitsTextSize
-import com.digitscore.app.ui.theme.ScoreGreenText
+import com.digitscore.app.ui.theme.ScoreGreen
 
 /**
- * 첫 실행 화면. 로고와 이름만 보여 주고, [시작하기]를 누르면 꼭 필요한 권한만 아래 시트로 묻습니다.
+ * 첫 실행 화면. 로고와 이름, 왜 허용이 필요한지 한 줄만 보여 줍니다. [시작하기]를 누르면 사용 정보 접근 화면이 바로 열리고,
+ * 켜는 순간 앱으로 돌아와 알림 허용을 묻고 홈으로 넘어갑니다([OnboardingFlow]).
  * 화면 신호등(오버레이)은 설정에서 그 기능을 켤 때, 배터리 예외는 설정 > 일반에서 안내합니다.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OnboardingScreen(
     onNavigateToDashboard: () -> Unit
@@ -77,30 +78,50 @@ fun OnboardingScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val isEn = com.digitscore.app.i18n.AppLocale.currentLanguage(context) == com.digitscore.app.i18n.AppLocale.ENGLISH
-    val asksNotification = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
-    var hasUsagePermission by remember { mutableStateOf(UsageStatsHelper.hasUsageStatsPermission(context)) }
-    var hasNotificationPermission by remember { mutableStateOf(notificationGranted(context)) }
-    // 설정 화면에 다녀온 뒤에도 시트가 다시 열려 있도록 저장합니다.
-    var showPermissionSheet by rememberSaveable { mutableStateOf(false) }
-    // 사용 정보 접근 화면에 다녀왔는데도 꺼져 있으면, 그때만 '제한된 설정' 안내를 보여 줍니다.
-    var usageSettingsVisited by rememberSaveable { mutableStateOf(false) }
+    // 설정 화면에 다녀오는 동안 앱이 다시 만들어져도 이어 가도록 저장합니다.
+    var started by rememberSaveable { mutableStateOf(false) }
+    var notificationAsked by rememberSaveable { mutableStateOf(false) }
+    var returnedWithoutAccess by rememberSaveable { mutableStateOf(false) }
+    var finished by remember { mutableStateOf(false) }
     var showPrivacyPolicy by remember { mutableStateOf(false) }
+    var showBlockedHelp by remember { mutableStateOf(false) }
+
+    fun finish() {
+        if (finished) return
+        finished = true
+        onNavigateToDashboard()
+    }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
-        onResult = { granted -> hasNotificationPermission = granted }
+        onResult = { finish() }
     )
 
+    fun advance(openSettings: Boolean) {
+        when (OnboardingFlow.next(UsageStatsHelper.hasUsageStatsPermission(context), !notificationGranted(context), notificationAsked)) {
+            OnboardingFlow.Step.USAGE_ACCESS -> if (openSettings) launchUsageAccessSettings(context) else returnedWithoutAccess = true
+            OnboardingFlow.Step.NOTIFICATION -> {
+                notificationAsked = true
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            OnboardingFlow.Step.DONE -> finish()
+        }
+    }
+
+    val advanceNow by rememberUpdatedState(::advance)
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                hasUsagePermission = UsageStatsHelper.hasUsageStatsPermission(context)
-                hasNotificationPermission = notificationGranted(context)
-            }
+            // 알림 창이 떠 있다 닫힐 때의 ON_RESUME은 결과(onResult)가 처리합니다.
+            if (event == Lifecycle.Event.ON_RESUME && started && !notificationAsked) advanceNow(false)
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    // 스위치를 켜는 순간 뒤로 가기를 누르지 않아도 앱으로 돌아옵니다. 기기가 막으면 뒤로 와도 이어집니다.
+    DisposableEffect(started) {
+        val stop = if (started) returnWhenUsageAccessGranted(context) else null
+        onDispose { stop?.invoke() }
     }
 
     ResponsiveContent(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
@@ -117,19 +138,8 @@ fun OnboardingScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(96.dp)
-                        .background(Color(0xFF151F2E), DigitsShape.xl),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_launcher_foreground),
-                        contentDescription = null,
-                        modifier = Modifier.size(96.dp)
-                    )
-                }
-                Spacer(Modifier.height(20.dp))
+                StartIcon()
+                Spacer(Modifier.height(24.dp))
                 Text(
                     text = "DigitsCore",
                     fontSize = DigitsTextSize.displayLarge,
@@ -138,20 +148,47 @@ fun OnboardingScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = if (isEn) "Your phone use and rest in one score" else "폰 사용과 휴식을 점수 하나로",
+                    text = if (isEn) "Your phone use and rest in one score.\nSee if today beats yesterday."
+                    else "폰 사용과 휴식을 점수 하나로 보고\n어제의 나와 비교해요",
                     fontSize = DigitsTextSize.emphasis,
+                    lineHeight = 22.sp,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
+            Text(
+                text = when {
+                    returnedWithoutAccess -> if (isEn) "Switch on DigitsCore to get your score" else "DigitsCore를 켜야 점수를 볼 수 있어요"
+                    isEn -> "On the next screen, switch on DigitsCore so it can see which apps you use and for how long"
+                    else -> "다음 화면에서 DigitsCore를 켜 주세요\n어떤 앱을 얼마나 썼는지 보고 점수를 만들어요"
+                },
+                fontSize = DigitsTextSize.body,
+                lineHeight = 20.sp,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (returnedWithoutAccess) {
+                Text(
+                    text = when {
+                        showBlockedHelp -> if (isEn) "Settings > Apps > DigitsCore > ⋮ > Allow restricted settings, then try again"
+                        else "설정 > 애플리케이션 > DigitsCore > ⋮ > 제한된 설정 허용을 누른 뒤 다시 켜 주세요"
+                        isEn -> "Can't switch it on?"
+                        else -> "스위치가 눌리지 않나요?"
+                    },
+                    fontSize = DigitsTextSize.label,
+                    lineHeight = 18.sp,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable(role = Role.Button) { showBlockedHelp = true }.padding(8.dp)
+                )
+            }
+            Spacer(Modifier.height(14.dp))
             Button(
                 onClick = {
-                    if (hasUsagePermission && (!asksNotification || hasNotificationPermission)) {
-                        onNavigateToDashboard()
-                    } else {
-                        showPermissionSheet = true
-                    }
+                    started = true
+                    // 알림 창이 결과 없이 닫힌 경우(앱이 다시 만들어진 경우)에도 여기서 이어 갑니다.
+                    advance(openSettings = true)
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -159,7 +196,11 @@ fun OnboardingScreen(
                 shape = DigitsShape.lg
             ) {
                 Text(
-                    text = if (isEn) "Get started" else "시작하기",
+                    text = when {
+                        returnedWithoutAccess -> if (isEn) "Switch it on" else "켜러 가기"
+                        isEn -> "Get started"
+                        else -> "시작하기"
+                    },
                     fontSize = DigitsTextSize.emphasis,
                     fontWeight = FontWeight.Bold
                 )
@@ -179,86 +220,10 @@ fun OnboardingScreen(
                     tint = MaterialTheme.colorScheme.outline
                 )
                 Text(
-                    text = if (isEn) "Your history stays on this device" else "기록은 기기 안에만 저장됩니다",
+                    text = if (isEn) "Your history stays on this phone" else "기록은 이 휴대폰에만 저장돼요",
                     fontSize = DigitsTextSize.label,
                     color = MaterialTheme.colorScheme.outline
                 )
-            }
-        }
-    }
-
-    if (showPermissionSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { showPermissionSheet = false },
-            sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.surface
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 16.dp)
-                    .navigationBarsPadding(),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = when {
-                        !asksNotification -> if (isEn) "Allow one thing" else "이것만 허용해 주세요"
-                        isEn -> "Allow two things"
-                        else -> "두 가지만 허용해 주세요"
-                    },
-                    fontSize = DigitsTextSize.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-                PermissionRow(
-                    icon = Icons.Rounded.QueryStats,
-                    title = if (isEn) "Usage access" else "사용 정보 접근",
-                    badge = if (isEn) "Required" else "필수",
-                    body = if (isEn) "Counts which apps you use and for how long" else "어떤 앱을 얼마나 썼는지 셉니다",
-                    hint = if (usageSettingsVisited && !hasUsagePermission) {
-                        if (isEn) "Grayed out? App info ⋮ > Allow restricted settings"
-                        else "회색으로 막혀 있으면 앱 정보 ⋮ > 제한된 설정 허용"
-                    } else null,
-                    granted = hasUsagePermission,
-                    actionLabel = if (isEn) "Allow" else "허용",
-                    onAction = {
-                        usageSettingsVisited = true
-                        launchUsageAccessSettings(context)
-                    }
-                )
-                if (asksNotification) {
-                    PermissionRow(
-                        icon = Icons.Rounded.Notifications,
-                        title = if (isEn) "Notifications" else "알림",
-                        badge = if (isEn) "Recommended" else "권장",
-                        body = if (isEn) "Shows your index in the status bar" else "상태바에 지수를 보여 줍니다",
-                        hint = null,
-                        granted = hasNotificationPermission,
-                        actionLabel = if (isEn) "Allow" else "허용",
-                        onAction = { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = {
-                        showPermissionSheet = false
-                        onNavigateToDashboard()
-                    },
-                    enabled = hasUsagePermission,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = DigitsShape.lg
-                ) {
-                    Text(
-                        text = if (isEn) "Continue" else "계속",
-                        fontSize = DigitsTextSize.emphasis,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
             }
         }
     }
@@ -268,73 +233,62 @@ fun OnboardingScreen(
     }
 }
 
+/**
+ * 녹색 앱 아이콘. 고리가 한 번 차오른 뒤 점수처럼 천천히 오르내립니다.
+ * 기기에서 애니메이션을 꺼 두었으면 다 찬 모양으로 멈춰 있습니다.
+ */
 @Composable
-private fun PermissionRow(
-    icon: ImageVector,
-    title: String,
-    badge: String,
-    body: String,
-    hint: String?,
-    granted: Boolean,
-    actionLabel: String,
-    onAction: () -> Unit
-) {
-    Row(
+private fun StartIcon() {
+    val context = LocalContext.current
+    val animate = remember {
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+    }
+    val ring = remember { Animatable(if (animate) 0f else RING_HIGH) }
+    LaunchedEffect(animate) {
+        if (!animate) return@LaunchedEffect
+        ring.animateTo(RING_HIGH, tween(durationMillis = 1_400, easing = FastOutSlowInEasing))
+        ring.animateTo(
+            RING_LOW,
+            infiniteRepeatable(tween(durationMillis = 2_200, easing = FastOutSlowInEasing), RepeatMode.Reverse)
+        )
+    }
+    Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+            .size(128.dp)
+            .background(Color(0xFF151F2E), DigitsShape.xl),
+        contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-        }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = title,
-                    fontSize = DigitsTextSize.title,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = badge,
-                    fontSize = DigitsTextSize.caption,
-                    color = MaterialTheme.colorScheme.outline
-                )
-            }
-            Text(
-                text = body,
-                fontSize = DigitsTextSize.body,
-                lineHeight = 18.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (hint != null) {
-                Text(
-                    text = hint,
-                    fontSize = DigitsTextSize.label,
-                    lineHeight = 16.sp,
-                    color = MaterialTheme.colorScheme.primary
-                )
+        Canvas(Modifier.size(104.dp)) { drawPowerGauge(ring.value, PowerGaugeTrack.dark, tint = ScoreGreen) }
+    }
+}
+
+private const val RING_HIGH = 92f
+private const val RING_LOW = 70f
+
+/**
+ * 사용 정보 접근이 켜지는 순간 설정 화면 위로 앱을 다시 띄웁니다. 돌려받은 함수로 지켜보기를 멈춥니다.
+ */
+private fun returnWhenUsageAccessGranted(context: Context): () -> Unit {
+    val appOps = context.getSystemService(AppOpsManager::class.java) ?: return {}
+    val main = Handler(Looper.getMainLooper())
+    var active = true
+    val listener = AppOpsManager.OnOpChangedListener { _, _ ->
+        main.post {
+            if (active && UsageStatsHelper.hasUsageStatsPermission(context)) {
+                active = false
+                runCatching {
+                    context.startActivity(
+                        Intent(context, MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    )
+                }
             }
         }
-        if (granted) {
-            Icon(
-                imageVector = Icons.Rounded.CheckCircle,
-                contentDescription = null,
-                modifier = Modifier.size(28.dp),
-                tint = ScoreGreenText
-            )
-        } else {
-            FilledTonalButton(onClick = onAction, shape = DigitsShape.md) {
-                Text(actionLabel, fontWeight = FontWeight.Bold)
-            }
-        }
+    }
+    runCatching { appOps.startWatchingMode(AppOpsManager.OPSTR_GET_USAGE_STATS, context.packageName, listener) }
+    return {
+        active = false
+        runCatching { appOps.stopWatchingMode(listener) }
     }
 }
 

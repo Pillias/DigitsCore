@@ -90,4 +90,30 @@ class InitialScoreSeederTest {
         val record = InitialScoreSeeder.compute(uses, emptyList(), historyStart, now, zone)!!
         assertEquals(now, record.checkpoint.timestamp)
     }
+
+    @Test
+    fun insightNamesTheAppThatLoweredTheScoreMostNotTheLongestOne() {
+        val uses = week { d ->
+            listOf(use(at(d, 9), 100, managed = false, pkg = "book"), use(at(d, 20), 90, managed = true, pkg = "video"))
+        }
+        val movements = mutableListOf<com.digitscore.app.engine.ScoreMovement>()
+        val unlocks = (0..6).flatMap { d -> listOf(at(d, 9), at(d, 20)) }
+        val record = InitialScoreSeeder.compute(uses, unlocks, historyStart, now, zone, movements::add)!!
+        val insight = InitialScoreSeeder.insight(record, uses, unlocks, movements)
+        assertEquals("video", insight.topLossPackage)
+        // 첫 사용(6일 전 09:00)부터 오늘 22:00까지 약 6.5일: 7일치를 실제 길이로 나눕니다.
+        assertTrue("minutes=${insight.dailyMinutes}", insight.dailyMinutes in 200..206)
+        assertEquals(2, insight.dailyUnlocks)
+    }
+
+    @Test
+    fun insightOfLessThanADayIsATotal() {
+        val start = now - 3 * hour
+        val uses = listOf(use(start, 30, managed = true, pkg = "video"))
+        val record = InitialScoreSeeder.compute(uses, listOf(start), historyStart, now, zone)!!
+        val insight = InitialScoreSeeder.insight(record, uses, listOf(start), emptyList())
+        assertEquals(30, insight.dailyMinutes)
+        assertEquals(1, insight.dailyUnlocks)
+        assertNull(insight.topLossPackage)
+    }
 }

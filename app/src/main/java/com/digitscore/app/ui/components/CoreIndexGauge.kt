@@ -4,6 +4,7 @@ import com.digitscore.app.ui.theme.scoreTextColor
 import com.digitscore.app.ui.theme.isDark
 import com.digitscore.app.ui.theme.DigitsTextSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -18,10 +19,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -32,6 +37,7 @@ import com.digitscore.app.ui.theme.ScoreGreen
 import com.digitscore.app.ui.theme.ScoreOrange
 import com.digitscore.app.ui.theme.ScoreRed
 import com.digitscore.app.ui.theme.ScoreYellow
+import kotlin.math.roundToInt
 
 /**
  * 앱 아이콘과 같은 전원 버튼 모양: 고리가 점수 비율만큼 단계 색으로 찹니다. 가운데 막대도 단계 색입니다.
@@ -105,13 +111,26 @@ fun CoreIndexGaugeLarge(
     size: Dp,
     modifier: Modifier = Modifier,
     celebrate: Boolean = false,
+    /** 처음 그릴 때 이 점수에서 출발해 지금 점수로 움직입니다(첫 점수를 처음 보여 줄 때). */
+    startFrom: Int? = null,
     contentDescription: String? = null
 ) {
     val normalizedScore = score.coerceIn(0, 100)
-    val anim = remember { Animatable(if (celebrate) 0f else normalizedScore.toFloat()) }
+    // 출발 점수를 눈으로 볼 틈을 잠깐 둡니다.
+    val startDelay = if (startFrom != null) 600 else 0
+    val anim = remember { Animatable(startFrom?.toFloat() ?: if (celebrate) 0f else normalizedScore.toFloat()) }
     LaunchedEffect(normalizedScore, celebrate) {
-        if (celebrate) anim.snapTo(0f)
-        anim.animateTo(normalizedScore.toFloat(), tween(durationMillis = if (celebrate) 1400 else 700))
+        anim.animateTo(normalizedScore.toFloat(), tween(durationMillis = if (celebrate) 1400 else 1000, delayMillis = startDelay))
+    }
+    // 점수가 바뀌면 숫자가 세어 오르내린 뒤 고리에 빛이 한 번 지나갑니다. 처음 그릴 때와 같은 점수일 때는 움직이지 않습니다.
+    val shine = remember { Animatable(0f) }
+    var shownScore by remember { mutableIntStateOf(startFrom ?: normalizedScore) }
+    LaunchedEffect(normalizedScore) {
+        if (shownScore == normalizedScore) return@LaunchedEffect
+        shownScore = normalizedScore
+        shine.snapTo(0f)
+        shine.animateTo(1f, tween(durationMillis = 900, delayMillis = startDelay + 600, easing = LinearEasing))
+        shine.snapTo(0f)
     }
     val track = if (MaterialTheme.colorScheme.isDark) PowerGaugeTrack.dark else PowerGaugeTrack.light
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -121,6 +140,11 @@ fun CoreIndexGaugeLarge(
     Box(
         modifier = modifier
             .size(size)
+            .graphicsLayer {
+                val pop = 1f + 0.04f * GaugeShine.strength(shine.value)
+                scaleX = pop
+                scaleY = pop
+            }
             .then(
                 if (contentDescription != null) Modifier.clearAndSetSemantics { this.contentDescription = contentDescription } else Modifier
             ),
@@ -128,6 +152,7 @@ fun CoreIndexGaugeLarge(
     ) {
         Canvas(modifier = Modifier.size(size)) {
             drawPowerGauge(anim.value, track, tint = coreIndexTierColor(normalizedScore))
+            drawPowerGaugeShine(anim.value, shine.value)
         }
         // 링 중심은 캔버스 가운데보다 8단위 아래, 가운데 막대 끝은 중심 위 40단위. 숫자는 그 아래 칸 가운데.
         Column(
@@ -135,7 +160,7 @@ fun CoreIndexGaugeLarge(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = normalizedScore.toString(),
+                text = anim.value.roundToInt().toString(),
                 fontSize = fixedSp(unit * 64f),
                 lineHeight = fixedSp(unit * 66f),
                 fontWeight = FontWeight.Bold,

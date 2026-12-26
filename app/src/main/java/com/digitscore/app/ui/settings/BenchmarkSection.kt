@@ -76,8 +76,8 @@ fun BenchmarkParticipationCard() {
                         fontSize = DigitsTextSize.bodyLarge
                     )
                     Text(
-                        if (isEn) "Off by default. When on, the last few days are sent first, then each finished day. No app names."
-                        else "기본 꺼짐. 켜면 최근 며칠 요약을 먼저 보내고, 이후 하루가 끝날 때마다 보냅니다. 앱 이름은 보내지 않습니다.",
+                        if (isEn) "See whether you use your phone more or less than others do."
+                        else "내가 남들보다 폰을 많이 쓰는 편인지, 잘 쉬는 편인지 알 수 있어요.",
                         fontSize = DigitsTextSize.label,
                         lineHeight = 17.sp,
                         color = MaterialTheme.colorScheme.outline,
@@ -102,9 +102,9 @@ fun BenchmarkParticipationCard() {
                 Text(
                     when {
                         real && isEn -> "Comparing with other users' average on the home and statistics screens."
-                        real -> "홈과 통계 화면에서 다른 사용자 평균과 비교합니다."
+                        real -> "홈과 통계 화면에서 다른 사용자 평균과 비교해요."
                         isEn -> "Until 5 or more people join, you are compared with an estimated average calculated from typical usage. It switches to the real average automatically (checked twice a day)."
-                        else -> "참여자가 5명 이상 모이기 전까지는 일반적인 사용량으로 계산한 추정 평균과 비교합니다. 모이면 실제 평균으로 저절로 바뀝니다(하루 두 번 확인)."
+                        else -> "참여자가 5명 이상 모이기 전까지는 일반적인 사용량으로 계산한 추정 평균과 비교해요. 모이면 실제 평균으로 저절로 바뀌어요(하루 두 번 확인)."
                     },
                     fontSize = DigitsTextSize.label,
                     lineHeight = 17.sp,
@@ -133,7 +133,7 @@ fun BenchmarkParticipationCard() {
             text = {
                 Text(
                     if (isEn) "Sending stops and the summaries already sent are deleted from the server. Your records on this phone stay."
-                    else "보내기를 멈추고, 이미 보낸 요약도 서버에서 지웁니다. 이 기기의 기록은 그대로 둡니다.",
+                    else "보내기를 멈추고, 이미 보낸 요약도 서버에서 지워요. 이 기기의 기록은 그대로 둬요.",
                     fontSize = DigitsTextSize.body
                 )
             },
@@ -162,22 +162,29 @@ internal fun BenchmarkJoinDialog(isEn: Boolean, onDismiss: () -> Unit, onJoin: (
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isEn) "Compare with other users" else "다른 사용자 평균과 비교", fontWeight = FontWeight.Bold) },
+        title = { Text(if (isEn) "Compare your score with other people" else "다른 사용자들과 점수 비교", fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    if (isEn) "Right after joining, the last 5 days are sent; after that, each finished day. Index, managed-app time, unlocks, longest rest and how often you open this app or its widget are sent without your name or account. " +
-                        "Groups with fewer than 5 people are not shown, and there are no rankings."
-                    else "참여하면 최근 5일 요약을 바로 보내고, 이후 하루가 끝날 때마다 그날 요약을 보냅니다. 지수·관리 앱 시간·잠금 해제·가장 긴 쉼·이 앱과 위젯을 연 횟수를 이름·계정 없이 보냅니다. " +
-                        "5명 미만인 칸은 보이지 않고, 순위는 만들지 않습니다.",
+                    if (isEn) "Your score is shown next to the average of other users. No names, no rankings."
+                    else "내 점수 옆에 다른 사용자들의 평균을 함께 보여 드려요. 이름도 순위도 없어요.",
                     fontSize = DigitsTextSize.body
                 )
                 Text(
+                    if (isEn) "What is sent: a daily summary of your index, managed-app time, unlocks, longest rest and how often you open this app or its widget. " +
+                        "App names and your account are never sent. The last 5 days go right after joining, then each finished day."
+                    else "보내는 것: 하루 요약(지수, 관리 앱 시간, 잠금 해제, 가장 긴 쉼, 이 앱과 위젯을 연 횟수)이에요. " +
+                        "앱 이름이나 계정은 보내지 않아요. 참여하면 최근 5일 요약을 바로 보내고, 이후 하루가 끝날 때마다 보내요.",
+                    fontSize = DigitsTextSize.label,
+                    lineHeight = 17.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
                     if (isEn) "The three below are optional. They are used to make averages fair."
-                    else "아래 세 가지는 고르지 않아도 됩니다. 평균을 공정하게 나누는 데만 씁니다.",
+                    else "아래 세 가지는 고르지 않아도 돼요. 평균을 공정하게 나누는 데만 써요.",
                     fontSize = DigitsTextSize.caption,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -189,11 +196,11 @@ internal fun BenchmarkJoinDialog(isEn: Boolean, onDismiss: () -> Unit, onJoin: (
                     modifier = Modifier.fillMaxWidth().clickable { over14 = !over14 }
                 ) {
                     Checkbox(checked = over14, onCheckedChange = { over14 = it })
-                    Text(if (isEn) "I am 14 or older" else "만 14세 이상입니다", fontSize = DigitsTextSize.body)
+                    Text(if (isEn) "I am 14 or older" else "만 14세 이상이에요", fontSize = DigitsTextSize.body)
                 }
                 Text(
                     if (isEn) "You can turn it off anytime in Settings. Turning it off deletes what was sent."
-                    else "설정에서 언제든 끌 수 있고, 끄면 보낸 요약도 지웁니다.",
+                    else "설정에서 언제든 끌 수 있고, 끄면 보낸 요약도 지워요.",
                     fontSize = DigitsTextSize.caption,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -237,7 +244,7 @@ private fun BenchmarkPreviewDialog(isEn: Boolean, profile: BenchmarkProfile, onD
         scope.launch {
             text = withContext(Dispatchers.IO) {
                 runCatching { BenchmarkSync.previewYesterday(context, profile)?.toJson()?.toString(2) }.getOrNull()
-            } ?: if (isEn) "No record for yesterday, so nothing would be sent." else "어제 기록이 없어 보낼 내용이 없습니다."
+            } ?: if (isEn) "No record for yesterday, so nothing would be sent." else "어제 기록이 없어 보낼 내용이 없어요."
         }
     }
     AlertDialog(
@@ -247,7 +254,7 @@ private fun BenchmarkPreviewDialog(isEn: Boolean, profile: BenchmarkProfile, onD
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                 Text(
                     if (isEn) "Yesterday's summary, exactly as it would be sent. The ID is random and changes every 30 days."
-                    else "어제 요약을 보낼 모양 그대로 보여 줍니다. ID는 무작위 값이고 30일마다 바뀝니다.",
+                    else "어제 요약을 보낼 모양 그대로 보여 줘요. ID는 무작위 값이고 30일마다 바뀌어요.",
                     fontSize = DigitsTextSize.caption,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(bottom = 6.dp)

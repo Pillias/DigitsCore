@@ -51,12 +51,12 @@ enum class ScoreGrade(
     private val koreanDescription: String,
     private val englishDescription: String
 ) {
-    S("S (최상)", "S (Excellent)", "매우 안정적인 디지털 사용 흐름입니다.", "Your digital-use pattern is very steady."),
-    A("A (우수)", "A (Great)", "스마트폰을 균형 있게 사용하고 있습니다.", "You are using your phone in a balanced way."),
-    B("B (양호)", "B (Balanced)", "좋은 흐름입니다. 관리 대상 앱을 조금만 줄여보세요.", "A good pattern. Try trimming managed apps a little."),
+    S("S (최상)", "S (Excellent)", "매우 안정적인 디지털 사용 흐름이에요.", "Your digital-use pattern is very steady."),
+    A("A (우수)", "A (Great)", "스마트폰을 균형 있게 사용하고 있어요.", "You are using your phone in a balanced way."),
+    B("B (양호)", "B (Balanced)", "좋은 흐름이에요. 관리 대상 앱을 조금만 줄여보세요.", "A good pattern. Try trimming managed apps a little."),
     C("C (주의)", "C (Watch)", "연속 사용과 잦은 화면 확인을 살펴보세요.", "Watch continuous use and frequent screen checks."),
-    D("D (경고)", "D (Pause)", "잠시 스마트폰을 내려놓고 쉬어갈 때입니다.", "This is a good time to put your phone down for a break."),
-    F("F (휴식 필요)", "F (Refocus)", "사용 흐름을 전환할 충분한 휴식이 필요합니다.", "A meaningful break can help reset your usage pattern.");
+    D("D (경고)", "D (Pause)", "잠시 스마트폰을 내려놓고 쉬어갈 때예요.", "This is a good time to put your phone down for a break."),
+    F("F (휴식 필요)", "F (Refocus)", "사용 흐름을 전환할 충분한 휴식이 필요해요.", "A meaningful break can help reset your usage pattern.");
 
     val gradeText: String get() = if (com.digitscore.app.i18n.AppLocale.isCurrentEnglish) englishText else koreanText
     val description: String get() = if (com.digitscore.app.i18n.AppLocale.isCurrentEnglish) englishDescription else koreanDescription

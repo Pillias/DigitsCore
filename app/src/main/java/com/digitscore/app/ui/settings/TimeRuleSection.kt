@@ -121,7 +121,7 @@ fun TimeRuleSection(
             }
             Text(
                 text = if (isEn) "Stricter screen lighting intervals during specific hours (up to 3)"
-                else "특정 시간대에 화면 신호등 간격을 강화합니다 (최대 3개)",
+                else "정한 시간대에는 화면 신호등이 더 일찍 켜져요 (최대 3개)",
                 fontSize = DigitsTextSize.label,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -290,7 +290,7 @@ private fun TimeRuleItemRow(
                     color = if (rule.enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Text(
-                        text = if (isEn) "Lighting ${rule.lightingMinutes}min" else "신호등 ${rule.lightingMinutes}min",
+                        text = if (isEn) "Lighting ${rule.lightingMinutes}min" else "화면 신호등 ${rule.lightingMinutes}min",
                         fontSize = DigitsTextSize.caption,
                         fontWeight = FontWeight.Medium,
                         color = if (rule.enabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.outline,
@@ -524,7 +524,7 @@ private fun EditTimeRuleDialog(
                 val isSameTime = (startHour * 60 + startMinute == endHour * 60 + endMinute)
                 if (isSameTime) {
                     Text(
-                        text = if (isEn) "Start and end times cannot be the same (24-hour rules not allowed)" else "시작 시간과 종료 시간이 같을 수 없습니다 (24시간 규칙 불가)",
+                        text = if (isEn) "Start and end times cannot be the same (24-hour rules not allowed)" else "시작 시간과 종료 시간이 같을 수 없어요 (24시간 규칙 불가)",
                         fontSize = DigitsTextSize.caption,
                         color = MaterialTheme.colorScheme.error
                     )

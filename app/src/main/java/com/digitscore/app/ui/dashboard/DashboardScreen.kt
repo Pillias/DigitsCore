@@ -207,6 +207,8 @@ fun DashboardScreen(
     val yesterdayGoalResult by viewModel.yesterdayGoalResult.collectAsState()
     val rewardState by viewModel.rewardState.collectAsState()
     val trackingProblem = rememberTrackingProblem()
+    val scoreFeedback = rememberScoreFeedbackState()
+    val showScoreFeedback = scoreFeedback.cardVisible && trackingProblem == TrackingProblem.NONE
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -335,8 +337,16 @@ fun DashboardScreen(
     }
     // nowMillis는 1분마다 바뀌어 첫 점수를 만든 시각보다 앞설 수 있으므로, 비교는 지금 시각으로 합니다.
     val firstScore = remember(currentScore, rollingScoreDetail, nowMillis) { com.digitscore.app.data.InitialScoreSeeder.notice(context) }
+    // 첫 점수는 처음 한 번, 출발점 75에서 내 점수로 움직이는 모습을 보여 줍니다(계산이 홈보다 먼저 끝나도).
+    val firstScoreFrom = remember {
+        com.digitscore.app.engine.CumulativeScoreConfig.CURRENT.initialScore.toInt()
+            .takeIf { firstScore != null && !restGainPrefs.getBoolean("first_score_shown", false) }
+    }
+    LaunchedEffect(firstScore != null) {
+        if (firstScore != null) restGainPrefs.edit().putBoolean("first_score_shown", true).apply()
+    }
     val headline = HomeHeadline.choose(restGainPoints, firstScore, selfComparison.usualDiff, selfComparison.yesterdayDiff)
-    val todayTopApps = rememberTodayTopApps(appsUsage)
+    val recentTopApps = rememberRecentTopApps()
 
     // 다른 사용자 평균(참여 중이고 평균표가 있을 때만): 같은 요일 유형·같은 시간대 평균과 비교
     val benchmarkTable = com.digitscore.app.ui.components.rememberBenchmarkTable()
@@ -449,14 +459,21 @@ fun DashboardScreen(
             // 첫 화면: 지수 · 나와 비교 한 줄 · 할 일 한 줄 · 그래프. 위로 밀면 지수·그래프가 위 1/4로 작아지고 아래에 목표와 자세한 내용.
             val pageHeight = maxHeight
             val homeListState = androidx.compose.foundation.lazy.rememberLazyListState()
+            // 보고 있던 목록 위에 카드가 끼어들면 화면 밖에 숨으므로, 처음 화면에 있을 때는 맨 위로 옮겨 보이게 합니다.
+            LaunchedEffect(showScoreFeedback) {
+                if (showScoreFeedback && homeListState.firstVisibleItemIndex <= 1 && homeListState.firstVisibleItemScrollOffset == 0) {
+                    homeListState.scrollToItem(0)
+                }
+            }
             val pagePx = with(androidx.compose.ui.platform.LocalDensity.current) { pageHeight.toPx() }
             val listSpacingPx = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.toPx() }
             val listPaddingPx = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.toPx() }
             // 첫 화면이 다 지나가고 작은 머리줄이 맨 위에 붙는 위치(첫 화면 높이 + 항목 간격)
             val collapsedOffsetPx = (pagePx + listSpacingPx).toInt()
-            val pageIndex = (if (activeTimeRule != null) 1 else 0) + (if (trackingProblem != TrackingProblem.NONE) 1 else 0)
+            val pageIndex = (if (activeTimeRule != null) 1 else 0) + (if (trackingProblem != TrackingProblem.NONE) 1 else 0) +
+                (if (showScoreFeedback) 1 else 0)
             val morphAnchors = remember { HomeMorphAnchors() }
-            // 등급이 오른 순간에만 게이지를 0부터 다시 채웁니다.
+            // 단계가 오른 채로 홈을 열면 게이지를 0부터 채웁니다. 보고 있을 때는 지금 점수에서 이어 올라갑니다.
             val celebrate = remember(grade) {
                 val tierPrefs = context.getSharedPreferences("dashboard_notices", android.content.Context.MODE_PRIVATE)
                 val last = tierPrefs.getInt("last_seen_tier", -1)
@@ -547,7 +564,7 @@ fun DashboardScreen(
                                         tint = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
                                     Text(
-                                        text = "${activeTimeRule.displayName(isEn)} · ${if (isEn) "Lighting" else "신호등"} ${activeTimeRule.lightingMinutes}min",
+                                        text = "${activeTimeRule.displayName(isEn)} · ${if (isEn) "Screen light" else "화면 신호등"} ${activeTimeRule.lightingMinutes}min",
                                         fontSize = DigitsTextSize.caption,
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -565,6 +582,11 @@ fun DashboardScreen(
                     }
                 }
 
+                // 처음 측정한 지 2~3일째에 한 번 묻는 '점수가 도움이 되나요?'
+                if (showScoreFeedback) {
+                    item(key = "score_feedback") { ScoreFeedbackCard(scoreFeedback) }
+                }
+
                 // 첫 화면 한 장 (화면 높이에 맞춤)
                 item(key = "home_first_page") {
                     HomeFirstPage(
@@ -575,7 +597,7 @@ fun DashboardScreen(
                         headline = headline,
                         advice = guidance?.let { guidanceRecommendationText(it) },
                         selfComparison = selfComparison,
-                        todayTopApps = todayTopApps,
+                        recentTopApps = recentTopApps,
                         goalLine = homeGoalLine(currentScore, dailyGoal, unlockCount, rewardState.currentStreak),
                         progress = { collapse },
                         anchors = morphAnchors,
@@ -713,9 +735,10 @@ fun DashboardScreen(
                 score = currentScore,
                 grade = grade,
                 celebrate = celebrate,
+                startScoreFrom = firstScoreFrom,
                 samples = rollingSamples,
                 selfComparison = selfComparison,
-                chartHiddenOnFirstPage = todayTopApps != null
+                chartHiddenOnFirstPage = recentTopApps != null
             )
             }
 
@@ -874,7 +897,11 @@ fun DashboardScreen(
     )
 
     // 화면 신호등·다른 사용자 평균을 하루 하나까지 권합니다(설정 안쪽이라 찾기 어려움).
-    FeatureInviteNotice(enabled = whatsNew == null && !showHistoryFromWhatsNew && !showMorningDialog)
+    // 점수 의견 카드가 떠 있는 동안에는 한 번에 두 가지를 묻지 않습니다.
+    FeatureInviteNotice(
+        enabled = whatsNew == null && !showHistoryFromWhatsNew && !showMorningDialog && !scoreFeedback.isAsking
+    )
+    ScoreFeedbackDialogs(scoreFeedback)
 
     if (showMorningDialog && dailyGoal != null && yesterdaySummary != null) {
         MorningBriefingDialog(
@@ -1216,9 +1243,9 @@ private fun ThreeGoalsDashboardCard(
                         "• Meet all three for a stamp; 3 stamps give a streak shield.\n" +
                         "• Your streak stage goes up at 7, 14 and 30 days in a row."
                     } else {
-                        "매일(05:00~다음 날 05:00) 목표 3가지가 자동으로 정해집니다.\n\n" +
-                        "• 3가지를 다 지키면 스탬프, 스탬프 3개면 연속 기록 보호권을 받습니다.\n" +
-                        "• 연속 기록 단계는 연속 7·14·30일에 올라갑니다."
+                        "매일(05:00~다음 날 05:00) 목표 3가지가 자동으로 정해져요.\n\n" +
+                        "• 3가지를 다 지키면 스탬프를 받아요. 3개를 모으면 하루 놓쳐도 연속 기록이 이어지는 보호권이 생겨요.\n" +
+                        "• 연속 기록 단계는 연속 7·14·30일에 올라가요."
                     },
                     fontSize = DigitsTextSize.body,
                     lineHeight = 20.sp
@@ -1331,8 +1358,8 @@ private fun ThreeGoalsDetailDialog(
                             Spacer(modifier = Modifier.width(4.dp))
                         }
                         Text(
-                            text = if (rewardState.currentStreak > 0) (if (isEn) "${rewardState.currentStreak}-Day Streak" else "${rewardState.currentStreak}일 연속 방어 중")
-                            else (if (isEn) "Start your streak today!" else "오늘부터 연속 달성을 시작해 보세요."),
+                            text = if (rewardState.currentStreak > 0) (if (isEn) "${rewardState.currentStreak}-Day Streak" else "${rewardState.currentStreak}일 연속")
+                            else (if (isEn) "Start your streak today!" else "오늘부터 연속 기록을 시작해 보세요"),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             fontSize = DigitsTextSize.caption,
@@ -1380,8 +1407,8 @@ private fun ThreeGoalsDetailDialog(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = if (isEn) "Free Pass Active (${freePassRemainingMinutes}min left) — Zero Load"
-                                else "15min 자유권 진행 중 (${freePassRemainingMinutes}min 남음) — 감점 없음",
+                                text = if (isEn) "15min more · ${freePassRemainingMinutes}min left, score won't drop"
+                                else "15min 더 쓰기 · ${freePassRemainingMinutes}min 남음, 점수 안 내려가요",
                                 fontSize = DigitsTextSize.caption,
                                 fontWeight = FontWeight.Bold,
                                 color = ScoreGreenText,
@@ -1701,7 +1728,7 @@ private fun EditThreeGoalsDialog(
                             fontSize = DigitsTextSize.body
                         )
                         Text(
-                            text = if (isEn) "Set different goals for weekdays and weekends" else "평일과 주말의 목표를 구분하여 설정합니다.",
+                            text = if (isEn) "Set different goals for weekdays and weekends" else "평일과 주말의 목표를 구분하여 설정해요.",
                             fontSize = DigitsTextSize.caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1991,7 +2018,7 @@ private fun GuidanceSummaryCard(guidance: CoreIndexGuidance, onClick: () -> Unit
         ) {
             Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("지금의 한 가지 제안", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text("지금 해 볼 일", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 Text(guidanceRecommendationText(guidance), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                 Text(guidanceCauseText(guidance), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -2037,9 +2064,9 @@ internal fun CoreIndexSparklineContent(
                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
                         text = when {
-                            !isTrackingLive -> if (isEn) "Tracking is off" else "추적이 꺼져 있습니다"
-                            isEn -> "Live tracking active"
-                            else -> "실시간 추적 진행 중"
+                            !isTrackingLive -> if (isEn) "Recording is off" else "기록이 멈춰 있어요"
+                            isEn -> "Your graph starts here"
+                            else -> "여기에 내 그래프가 그려져요"
                         },
                         fontSize = DigitsTextSize.caption,
                         fontWeight = FontWeight.Bold,
@@ -2047,9 +2074,9 @@ internal fun CoreIndexSparklineContent(
                     )
                     Text(
                         text = when {
-                            !isTrackingLive -> if (isEn) "Turn it on in Settings to keep the index moving" else "설정에서 켜면 지수가 다시 움직입니다"
-                            isEn -> "Trend records every 5 minutes"
-                            else -> "5min마다 점수 추세가 기록됩니다"
+                            !isTrackingLive -> if (isEn) "You can turn it back on in Settings" else "설정에서 다시 켤 수 있어요"
+                            isEn -> "It drops as you use the phone and rises as you rest"
+                            else -> "폰을 쓰면 내려가고, 화면을 끄고 쉬면 올라가요"
                         },
                         fontSize = DigitsTextSize.tiny,
                         color = MaterialTheme.colorScheme.outline
@@ -2314,9 +2341,9 @@ private fun GuidanceDetailDialog(
                             else if (guidance.scoreChange < 0) "-${-guidance.scoreChange}P compared to previous record."
                             else "Score is unchanged, but usage trends continue updating."
                         } else {
-                            if (guidance.scoreChange > 0) "직전 기록보다 ${guidance.scoreChange}P 올랐습니다."
-                            else if (guidance.scoreChange < 0) "직전 기록보다 ${-guidance.scoreChange}P 낮아졌습니다."
-                            else "직전 기록과 같은 점수지만 사용 흐름은 계속 갱신됩니다."
+                            if (guidance.scoreChange > 0) "직전 기록보다 ${guidance.scoreChange}P 올랐어요."
+                            else if (guidance.scoreChange < 0) "직전 기록보다 ${-guidance.scoreChange}P 낮아졌어요."
+                            else "직전 기록과 같은 점수지만 사용 흐름은 계속 갱신돼요."
                         },
                         fontSize = DigitsTextSize.label,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -2326,9 +2353,9 @@ private fun GuidanceDetailDialog(
                     Text(
                         guidance.recoveryMinutes?.let {
                             if (isEn) "About ${it}min of screen break may reach ${guidance.recoveryTargetScore}P."
-                            else "약 ${it}min 화면을 쉬면 ${guidance.recoveryTargetScore}P로 예상됩니다."
+                            else "약 ${it}min 화면을 쉬면 ${guidance.recoveryTargetScore}P로 예상돼요."
                         } ?: if (isEn) "Recovery depends on accumulated use and screen-off rest; a near-term target is not available."
-                            else "회복 속도는 누적 사용과 화면 휴식에 따라 달라집니다. 가까운 회복 시점은 아직 예측하기 어렵습니다.",
+                            else "회복 속도는 누적 사용과 화면 휴식에 따라 달라져요. 가까운 회복 시점은 아직 예측하기 어려워요.",
                         fontSize = DigitsTextSize.label
                     )
                 }
@@ -2352,8 +2379,8 @@ private fun GuidanceDetailDialog(
                             }
                         } else {
                             when {
-                                recent == null -> "기록이 쌓이면 자신의 지난 사용 흐름과 비교합니다."
-                                previous == null -> "최근 기록 평균은 ${recent}P입니다. 이전 비교 기간을 준비하고 있습니다."
+                                recent == null -> "기록이 쌓이면 자신의 지난 사용 흐름과 비교해요."
+                                previous == null -> "최근 기록 평균은 ${recent}P예요. 이전 비교 기간을 준비하고 있어요."
                                 else -> "최근 7일 평균 ${recent}P · 이전 7일 대비 ${recent - previous}P"
                             }
                         },
@@ -2374,21 +2401,21 @@ private fun guidanceCauseText(guidance: CoreIndexGuidance): String {
     val isEn = com.digitscore.app.i18n.AppLocale.currentLanguage(context) == com.digitscore.app.i18n.AppLocale.ENGLISH
     return if (isEn) {
         when (guidance.cause) {
-            CoreIndexCause.CALIBRATING -> "Calibrating and learning usage patterns."
-            CoreIndexCause.CONTINUOUS_USE -> "Continuous use is the main cause of index change."
-            CoreIndexCause.MANAGED_APP_USE -> "${guidance.leadingAppName ?: "Managed app"} usage is the primary load factor."
-            CoreIndexCause.FREQUENT_UNLOCKS -> "Frequent screen unlocks have contributed to recent load."
-            CoreIndexCause.RECOVERING -> "Recovering steadily after putting down the device."
-            CoreIndexCause.STEADY -> "Recent usage patterns are well-balanced."
+            CoreIndexCause.CALIBRATING -> "Your records are building up."
+            CoreIndexCause.CONTINUOUS_USE -> "Using the phone for a long time in a row lowered your score."
+            CoreIndexCause.MANAGED_APP_USE -> "${guidance.leadingAppName ?: "Managed app"} use lowered your score the most."
+            CoreIndexCause.FREQUENT_UNLOCKS -> "Frequent unlocks lowered your score."
+            CoreIndexCause.RECOVERING -> "Your score is rising while you rest."
+            CoreIndexCause.STEADY -> "Your use and rest are well balanced."
         }
     } else {
         when (guidance.cause) {
-            CoreIndexCause.CALIBRATING -> "사용 흐름을 학습하고 있습니다."
-            CoreIndexCause.CONTINUOUS_USE -> "연속 사용이 현재 지수 변화의 가장 큰 원인입니다."
-            CoreIndexCause.MANAGED_APP_USE -> "${guidance.leadingAppName ?: "관리 앱"} 사용이 최근 부하의 가장 큰 원인입니다."
-            CoreIndexCause.FREQUENT_UNLOCKS -> "잦은 화면 확인이 최근 부하에 반영됐습니다."
-            CoreIndexCause.RECOVERING -> "화면을 내려놓은 뒤 회복이 진행 중입니다."
-            CoreIndexCause.STEADY -> "최근 사용 흐름은 안정적입니다."
+            CoreIndexCause.CALIBRATING -> "내 기록이 쌓이는 중이에요."
+            CoreIndexCause.CONTINUOUS_USE -> "오래 이어 써서 점수가 내려갔어요."
+            CoreIndexCause.MANAGED_APP_USE -> "${guidance.leadingAppName ?: "관리 앱"} 사용이 점수를 가장 많이 낮췄어요."
+            CoreIndexCause.FREQUENT_UNLOCKS -> "잠금 해제가 잦아서 점수가 내려갔어요."
+            CoreIndexCause.RECOVERING -> "화면을 끄고 쉬어서 점수가 오르고 있어요."
+            CoreIndexCause.STEADY -> "요즘 쓰고 쉬는 균형이 좋아요."
         }
     }
 }
@@ -3023,7 +3050,7 @@ fun ScreenTimeDetailDialog(
                                     body = if (isEn)
                                         "Digital Wellbeing counts from midnight and includes home-screen time. DigitsCore counts from 05:00 and leaves the home screen out."
                                     else
-                                        "디지털 웰빙은 자정부터 세고 홈 화면 시간도 넣습니다. DigitsCore는 05:00부터 세고 홈 화면은 뺍니다."
+                                        "디지털 웰빙은 자정부터 세고 홈 화면 시간도 넣어요. DigitsCore는 05:00부터 세고 홈 화면은 빼요."
                                 )
                             }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -3267,7 +3294,7 @@ fun UnlockDetailDialog(
                                     InlineHelp(
                                         title = if (isEn) "Quick glance" else "짧은 확인",
                                         body = if (isEn) "Unlocks where the screen went off within 7 seconds without opening an app."
-                                        else "앱을 열지 않고 7초 안에 화면을 끈 잠금 해제입니다."
+                                        else "앱을 열지 않고 7초 안에 화면을 끈 잠금 해제예요."
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -3315,7 +3342,7 @@ fun UnlockDetailDialog(
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             Text(if (isEn) "Hourly Unlocks" else "시간대별 잠금 해제", fontSize = DigitsTextSize.label, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.outline)
                             if (busiest.isEmpty()) {
-                                Text(if (isEn) "No unlock records available yet for hourly analysis." else "아직 시간대 분석에 필요한 잠금 해제 기록이 없습니다.", fontSize = DigitsTextSize.body)
+                                Text(if (isEn) "No unlock records available yet for hourly analysis." else "아직 시간대 분석에 필요한 잠금 해제 기록이 없어요.", fontSize = DigitsTextSize.body)
                             } else {
                                 CompactBarChart(
                                     values = value.hourlyUnlockCounts.map { it.toFloat() },
@@ -3326,7 +3353,7 @@ fun UnlockDetailDialog(
                                 val peak = busiest.first()
                                 Text(
                                     if (isEn) "Most active interval is ${rollingHourLabel(value.windowStartMillis, peak.index)} · ${peak.value} unlocks."
-                                    else "가장 잦은 구간은 ${rollingHourLabel(value.windowStartMillis, peak.index)} · ${peak.value}회입니다.",
+                                    else "가장 잦은 구간은 ${rollingHourLabel(value.windowStartMillis, peak.index)} · ${peak.value}회예요.",
                                     fontSize = DigitsTextSize.label,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -3334,7 +3361,7 @@ fun UnlockDetailDialog(
                             value.averageIntervalMinutes?.let { interval ->
                                 Text(
                                     if (isEn) "Unlocked once every ~${interval.coerceAtLeast(1)}min on average."
-                                    else "평균 약 ${interval.coerceAtLeast(1)}min마다 한 번 열었습니다.",
+                                    else "평균 약 ${interval.coerceAtLeast(1)}min마다 한 번 열었어요.",
                                     fontSize = DigitsTextSize.label,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -3349,7 +3376,7 @@ fun UnlockDetailDialog(
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(if (isEn) "Notifications vs Unlocks" else "알림과 잠금 해제 비교", fontSize = DigitsTextSize.label, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.outline)
                             if (!value.notificationEventsSupported) {
-                                Text(if (isEn) "This Android version does not support notification event comparison." else "이 Android 버전은 알림 이벤트 비교를 제공하지 않습니다.", fontSize = DigitsTextSize.body)
+                                Text(if (isEn) "This Android version does not support notification event comparison." else "이 Android 버전은 알림 이벤트 비교를 제공하지 않아요.", fontSize = DigitsTextSize.body)
                             } else {
                                 Text(
                                     if (isEn) "OS Notifications: ${value.notificationCount} · Unlocks: ${unlockCount}"
@@ -3372,16 +3399,16 @@ fun UnlockDetailDialog(
                                     value.notificationCount > 0 -> {
                                         val ratio = unlockCount.toFloat() / value.notificationCount
                                         if (isEn) "Unlocked ~${String.format(Locale.US, "%.1f", ratio)} times per notification."
-                                        else "알림 1건당 약 ${String.format(Locale.US, "%.1f", ratio)}회 잠금 해제했습니다."
+                                        else "알림 1건당 약 ${String.format(Locale.US, "%.1f", ratio)}회 잠금 해제했어요."
                                     }
                                     unlockCount > 0 -> if (isEn) "Unlocked ${unlockCount} times without any received notifications."
-                                        else "받은 알림 없이도 ${unlockCount}회 잠금 해제했습니다."
-                                    else -> if (isEn) "No comparative records available yet." else "아직 비교할 기록이 없습니다."
+                                        else "받은 알림 없이도 ${unlockCount}회 잠금 해제했어요."
+                                    else -> if (isEn) "No comparative records available yet." else "아직 비교할 기록이 없어요."
                                 }
                                 Text(comparison, fontSize = DigitsTextSize.label, color = MaterialTheme.colorScheme.primary)
                                 Text(
                                     if (isEn) "Simple comparison of OS events; does not imply notifications directly caused unlocks."
-                                    else "OS 이벤트의 단순 비교이며 알림이 잠금 해제의 직접 원인이라는 뜻은 아닙니다.",
+                                    else "OS 이벤트의 단순 비교이며 알림이 잠금 해제의 직접 원인이라는 뜻은 아니에요.",
                                     fontSize = DigitsTextSize.tiny,
                                     color = MaterialTheme.colorScheme.outline
                                 )
@@ -3404,7 +3431,7 @@ fun UnlockDetailDialog(
                                 )
                                 Text(
                                     text = if (isEn) "Top 5 apps opened within 60s of unlocking."
-                                    else "잠금 해제 직후 60초 안에 처음 실행한 상위 5개 앱입니다.",
+                                    else "잠금 해제 직후 60초 안에 처음 실행한 상위 5개 앱이에요.",
                                     fontSize = DigitsTextSize.caption,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -3450,7 +3477,7 @@ fun UnlockDetailDialog(
                                 )
                                 Text(
                                     text = if (isEn) "Apps opened within 60s of receiving a notification."
-                                    else "알림을 받은 뒤 60초 안에 잠금을 풀고 실행한 상위 5개 앱입니다.",
+                                    else "알림을 받은 뒤 60초 안에 잠금을 풀고 실행한 상위 5개 앱이에요.",
                                     fontSize = DigitsTextSize.caption,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -3464,8 +3491,8 @@ fun UnlockDetailDialog(
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
-                                        text = if (isEn) "Turning off ${top.first}'s notifications could reduce ~${top.second.notificationUnlockCount} unlocks per day."
-                                        else "${top.first} 알림을 끄면 하루 약 ${top.second.notificationUnlockCount}회 잠금 해제를 줄일 수 있습니다.",
+                                        text = if (isEn) "${top.first} notifications led to about ${top.second.notificationUnlockCount} unlocks a day. Try turning off only the kinds you don't need."
+                                        else "${top.first} 알림이 하루 약 ${top.second.notificationUnlockCount}회 잠금 해제로 이어졌어요. 필요 없는 종류만 꺼 보세요.",
                                         fontSize = DigitsTextSize.caption,
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.primary
@@ -3518,7 +3545,7 @@ fun UnlockDetailDialog(
                                 )
                                 Text(
                                     text = if (isEn) "Apps that sent the most notifications today."
-                                    else "오늘 알림을 가장 많이 보낸 상위 5개 앱입니다.",
+                                    else "오늘 알림을 가장 많이 보낸 상위 5개 앱이에요.",
                                     fontSize = DigitsTextSize.caption,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -3550,13 +3577,13 @@ fun UnlockDetailDialog(
                         Text(text = if (isEn) "Unlock Management Guide" else "잠금 해제 관리 가이드", fontSize = DigitsTextSize.label, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.outline)
                         Text(
                             text = if (isEn) "Reducing subconscious phone wakeups significantly sharpens daily focus."
-                            else "스마트폰을 무의식적으로 켜는 습관을 줄이면 집중력을 대폭 향상시킬 수 있습니다.",
+                            else "한 번 열 때 몰아서 확인하면 여는 횟수를 줄일 수 있어요.",
                             fontSize = DigitsTextSize.body,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = if (isEn) "Today's unlock counts are factored smoothly into core score usage load."
-                            else "오늘 잠금 해제 횟수는 코어 지수의 사용 부하에 완만하게 반영됩니다.",
+                            else "쉬지 않고 자주 열면 코어 지수가 조금씩 내려가요.",
                             fontSize = DigitsTextSize.label,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.primary
@@ -3620,8 +3647,8 @@ fun DistractingDetailDialog(
                 item {
                     Text(
                         text = if (com.digitscore.app.model.AppCategoryPolicy.userGradesLocked) {
-                            if (isEn) "Tap an app to request a grade change." else "앱을 누르면 등급 변경을 요청할 수 있습니다."
-                        } else if (isEn) "List of managed apps. Tap an app to adjust its category." else "관리 대상 앱 목록입니다. 앱을 눌러 등급을 변경할 수 있습니다.",
+                            if (isEn) "Tap an app to request a grade change." else "앱을 누르면 등급 변경을 요청할 수 있어요."
+                        } else if (isEn) "List of managed apps. Tap an app to adjust its category." else "관리 대상 앱 목록이에요. 앱을 눌러 등급을 변경할 수 있어요.",
                         fontSize = DigitsTextSize.label,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -3645,7 +3672,7 @@ fun DistractingDetailDialog(
                 if (appsUsage.isEmpty()) {
                     item {
                         Text(
-                            text = if (isEn) "No managed apps used today. Great balance!" else "오늘 사용된 관리 대상 앱이 없습니다. 안정적인 사용 흐름입니다.",
+                            text = if (isEn) "No managed apps used today. Great balance!" else "오늘 사용된 관리 대상 앱이 없어요. 안정적인 사용 흐름이에요.",
                             fontSize = DigitsTextSize.bodyLarge,
                             fontWeight = FontWeight.Bold,
                             color = ScoreGreenText,
@@ -3919,7 +3946,7 @@ fun AppDetailDialog(
                     Text(
                         if (gradesLocked) com.digitscore.app.model.GradeChangeRequest.explanation(isEn)
                         else if (isEn) "You can change the category from the menu at the top right."
-                        else "등급은 우측 상단 드롭다운에서 변경할 수 있습니다.",
+                        else "등급은 우측 상단 드롭다운에서 변경할 수 있어요.",
                         fontSize = DigitsTextSize.tiny,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -3957,7 +3984,7 @@ private fun AppTimeOfDayInsight(insights: AppUsageInsights) {
         .take(3)
     InsightCard(if (isEn) "When was it used today?" else "오늘 언제 많이 사용했나요?") {
         if (busiest.isEmpty()) {
-            Text(if (isEn) "No hourly usage records available yet." else "아직 분석할 시간대 기록이 없습니다.", fontSize = DigitsTextSize.label)
+            Text(if (isEn) "No hourly usage records available yet." else "아직 분석할 시간대 기록이 없어요.", fontSize = DigitsTextSize.label)
         } else {
             CompactBarChart(
                 values = insights.hourlyUsageMillis.map { it / 60_000f },
@@ -3968,7 +3995,7 @@ private fun AppTimeOfDayInsight(insights: AppUsageInsights) {
             val peak = busiest.first()
             Text(
                 if (isEn) "Peak interval was ${rollingHourLabel(insights.windowStartMillis, peak.index)} · ${formatInsightDuration(peak.value)}."
-                else "가장 많이 사용한 구간은 ${rollingHourLabel(insights.windowStartMillis, peak.index)} · ${formatInsightDuration(peak.value)}입니다.",
+                else "가장 많이 사용한 구간은 ${rollingHourLabel(insights.windowStartMillis, peak.index)} · ${formatInsightDuration(peak.value)}이에요.",
                 fontSize = DigitsTextSize.label,
                 fontWeight = FontWeight.Medium
             )
@@ -3993,10 +4020,10 @@ private fun AppSessionInsight(insights: AppUsageInsights) {
         }
     } else {
         when {
-            longest >= 30 * 60_000L -> "한 번에 30min 이상 이어진 사용이 있습니다."
-            longest >= 15 * 60_000L -> "한 번에 다소 길게 사용한 구간이 있습니다."
-            sessions.isNotEmpty() -> "대체로 짧게 나누어 사용했습니다."
-            else -> "아직 세션 기록이 없습니다."
+            longest >= 30 * 60_000L -> "한 번에 30min 이상 이어진 사용이 있어요."
+            longest >= 15 * 60_000L -> "한 번에 다소 길게 사용한 구간이 있어요."
+            sessions.isNotEmpty() -> "대체로 짧게 나누어 사용했어요."
+            else -> "아직 세션 기록이 없어요."
         }
     }
     InsightCard(if (isEn) "Were any sessions overly long?" else "한 번에 너무 길게 사용했나요?") {
@@ -4021,7 +4048,7 @@ private fun AppSessionInsight(insights: AppUsageInsights) {
         if (sessions.isNotEmpty()) {
             Text(
                 if (isEn) "Opened ${if (sessions.size == 1) "once" else "${sessions.size} times"} today, including $shortOpens ${if (shortOpens == 1) "quick check" else "quick checks"}."
-                else "오늘 ${sessions.size}회 열었고, 그중 짧은 확인은 ${shortOpens}회입니다.",
+                else "오늘 ${sessions.size}회 열었고, 그중 짧은 확인은 ${shortOpens}회예요.",
                 fontSize = DigitsTextSize.label,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -4053,14 +4080,14 @@ private fun AppOpenTrendInsight(insights: AppUsageInsights) {
             if (shortRatio >= 60) {
                 Text(
                     if (isEn) "Quick checks account for ${shortRatio}% of opens. Mindful habit check recommended."
-                    else "짧은 확인이 전체 실행의 ${shortRatio}%입니다. 무의식적 실행 흐름인지 살펴보세요.",
+                    else "짧은 확인이 전체 실행의 ${shortRatio}%예요. 무의식적 실행 흐름인지 살펴보세요.",
                     fontSize = DigitsTextSize.caption,
                     color = ScoreOrangeText
                 )
             }
         }
         if (days.isEmpty()) {
-            Text(if (isEn) "No app open records yet." else "아직 앱 실행 기록이 없습니다.", fontSize = DigitsTextSize.label)
+            Text(if (isEn) "No app open records yet." else "아직 앱 실행 기록이 없어요.", fontSize = DigitsTextSize.label)
             return@InsightCard
         }
         val maximum = (days.maxOfOrNull { it.sessionCount } ?: 0).coerceAtLeast(1)
@@ -4153,15 +4180,15 @@ private fun AppTrendInsight(insights: AppUsageInsights) {
         }
     } else {
         when {
-            previous.isEmpty() -> "기록이 더 쌓이면 같은 길이의 이전 기간과 비교할 수 있습니다."
-            previousAverage == 0.0 && recentAverage > 0.0 -> "최근 ${comparisonWindow}일에 새 사용 기록이 생겼습니다."
-            previousAverage == 0.0 -> "최근 사용량 변화가 없습니다."
+            previous.isEmpty() -> "기록이 더 쌓이면 같은 길이의 이전 기간과 비교할 수 있어요."
+            previousAverage == 0.0 && recentAverage > 0.0 -> "최근 ${comparisonWindow}일에 새 사용 기록이 생겼어요."
+            previousAverage == 0.0 -> "최근 사용량 변화가 없어요."
             else -> {
                 val percent = ((recentAverage - previousAverage) / previousAverage * 100).roundToInt()
                 when {
-                    percent >= 10 -> "최근 ${comparisonWindow}일 평균이 이전 기간보다 ${percent}% 늘었습니다."
-                    percent <= -10 -> "최근 ${comparisonWindow}일 평균이 이전 기간보다 ${-percent}% 줄었습니다."
-                    else -> "최근 ${comparisonWindow}일 사용량은 이전 기간과 비슷합니다."
+                    percent >= 10 -> "최근 ${comparisonWindow}일 평균이 이전 기간보다 ${percent}% 늘었어요."
+                    percent <= -10 -> "최근 ${comparisonWindow}일 평균이 이전 기간보다 ${-percent}% 줄었어요."
+                    else -> "최근 ${comparisonWindow}일 사용량은 이전 기간과 비슷해요."
                 }
             }
         }
@@ -4183,7 +4210,7 @@ private fun AppTrendInsight(insights: AppUsageInsights) {
 
     InsightCard(if (isEn) "Long-Term Usage Trend" else "장기 사용 추세") {
         Text(
-            if (isEn) "Aggregated by calendar dates to allow day-of-week comparisons." else "이 장기 그래프만 요일 비교를 위해 달력 날짜 단위로 집계합니다.",
+            if (isEn) "Aggregated by calendar dates to allow day-of-week comparisons." else "이 장기 그래프만 요일 비교를 위해 달력 날짜 단위로 집계해요.",
             fontSize = DigitsTextSize.tiny,
             color = MaterialTheme.colorScheme.outline
         )
@@ -4238,7 +4265,7 @@ private fun AppTrendInsight(insights: AppUsageInsights) {
                 if (isEn) "Peak average usage on ${weekdayLabels[busiestWeekday]} · " +
                     formatInsightDuration((weekdayAverages[busiestWeekday] * 60_000).toLong()) + "."
                 else "평균 사용이 가장 많은 요일은 ${weekdayLabels[busiestWeekday]}요일 · " +
-                    formatInsightDuration((weekdayAverages[busiestWeekday] * 60_000).toLong()) + "입니다.",
+                    formatInsightDuration((weekdayAverages[busiestWeekday] * 60_000).toLong()) + "이에요.",
                 fontSize = DigitsTextSize.caption,
                 fontWeight = FontWeight.Medium
             )
@@ -4457,8 +4484,8 @@ private fun CoreIndexHelpDialog(isEn: Boolean, onDismiss: () -> Unit) {
                         "• Managed apps lower it faster, more so after 30min in a row.\n" +
                         "• Stable 80+ · Fair 60–79 · Caution 40–59 · Rest below 40"
                     } else {
-                        "폰 사용 균형을 1~99로 나타냅니다. 화면을 쓰면 내려가고, 끄고 쉬면 올라갑니다. 자정에 초기화되지 않습니다.\n\n" +
-                        "• 관리 앱은 더 빨리 내려가고, 30min 넘게 이어 쓰면 더 빨라집니다.\n" +
+                        "폰 사용 균형을 1~99로 나타내요. 화면을 쓰면 내려가고, 끄고 쉬면 올라가요. 자정에 초기화되지 않아요.\n\n" +
+                        "• 관리 앱은 더 빨리 내려가고, 30min 넘게 이어 쓰면 더 빨라져요.\n" +
                         "• 안정 80 이상 · 보통 60~79 · 주의 40~59 · 휴식 필요 40 미만"
                     },
                     fontSize = DigitsTextSize.body,
@@ -4481,6 +4508,28 @@ internal data class HomeSelfComparison(
     val usualRange: List<com.digitscore.app.data.UsualScoreComparison.RangePoint> = emptyList(),
     val yesterday: List<Pair<Long, Double>> = emptyList()
 )
+
+/** 첫 점수 아래 설명: 얼마나 썼는지, 무엇이 점수를 가장 낮췄는지, 내일부터 무엇을 보게 되는지. */
+@Composable
+private fun firstScoreAnalysis(notice: com.digitscore.app.data.InitialScoreSeeder.Notice, isEn: Boolean): String {
+    val context = LocalContext.current
+    val insight = notice.insight
+    val topLossName = remember(insight?.topLossPackage) {
+        insight?.topLossPackage?.let { pkg ->
+            runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(pkg, 0)).toString() } }.getOrNull()
+        }
+    }
+    val average = notice.days > 1
+    return listOfNotNull(
+        insight?.takeIf { it.dailyMinutes > 0 }?.let {
+            val opened = it.dailyUnlocks > 0
+            if (isEn) "${if (average) "A day: " else ""}${it.dailyMinutes}min of use" + if (opened) ", ${it.dailyUnlocks} unlocks" else ""
+            else "${if (average) "하루 평균 " else ""}${it.dailyMinutes}min" + if (opened) " 쓰고 ${it.dailyUnlocks}회 열었어요" else " 썼어요"
+        },
+        topLossName?.let { if (isEn) "Lowered it most: $it" else "점수를 가장 많이 낮춘 앱은 $it" },
+        if (isEn) "From tomorrow, compare with yesterday's you" else "내일부터 어제의 나와 비교해 보여 드려요"
+    ).joinToString("\n")
+}
 
 /** 첫 화면 맨 아래 한 줄: "오늘 목표 2/3 · 9일 연속". 목표가 아직 없으면 null. */
 @Composable
@@ -4509,7 +4558,7 @@ private fun shareCoreIndex(context: android.content.Context, score: Int, isEn: B
 
 /**
  * 홈 첫 화면 한 장: 큰 전원 버튼 게이지, 나와 비교한 한 줄([headline]), 할 일 한 줄([advice]), 최근 24시간 그래프.
- * 첫날에는 그래프 자리에 오늘 많이 쓴 앱([todayTopApps])을 보여 줍니다. 목표는 맨 아래 한 줄이고 자세한 것은 위로 밀면 나옵니다.
+ * 첫날에는 그래프 자리에 최근 많이 쓴 앱([recentTopApps])을 보여 줍니다. 목표는 맨 아래 한 줄이고 자세한 것은 위로 밀면 나옵니다.
  * [height]는 화면(목록) 높이입니다. 게이지와 그래프 카드는 자리만 잡고(누르기·화면 읽기 담당),
  * 그림은 위에 겹친 [HomeMorphLayer]가 그려 위로 밀 때 작은 머리줄로 이어서 줄어듭니다.
  * [progress]는 위로 민 정도(0 = 처음, 1 = 펼침)입니다.
@@ -4523,7 +4572,7 @@ private fun HomeFirstPage(
     headline: HomeHeadline,
     advice: String?,
     selfComparison: HomeSelfComparison,
-    todayTopApps: TodayTopApps?,
+    recentTopApps: RecentTopAppsContent?,
     goalLine: String?,
     progress: () -> Float,
     anchors: HomeMorphAnchors,
@@ -4542,8 +4591,8 @@ private fun HomeFirstPage(
     val flowText = when {
         (rollingScore?.continuousUsageMinutes ?: 0L) > 0L ->
             if (isEn) "${rollingScore?.continuousUsageMinutes}min in a row" else "현재 연속 ${rollingScore?.continuousUsageMinutes}min"
-        rollingScore?.flow == ScoreFlow.RECOVERING -> if (isEn) "Resting" else "회복 중"
-        rollingScore?.flow == ScoreFlow.CALIBRATING -> if (isEn) "Calibrating" else "보정 중"
+        rollingScore?.flow == ScoreFlow.RECOVERING -> if (isEn) "Resting" else "쉬는 중"
+        rollingScore?.flow == ScoreFlow.CALIBRATING -> if (isEn) "Collecting records" else "기록 모으는 중"
         else -> if (isEn) "Steady" else "유지 중"
     }
     // 큰 한 줄: 앞말, 색을 입힐 값, 뒷말
@@ -4553,16 +4602,16 @@ private fun HomeFirstPage(
         is HomeHeadline.VersusYesterday -> (if (isEn) "vs yesterday " else "어제보다 ") to headline.diff
         is HomeHeadline.FirstScore -> headline.notice.let { n ->
             when {
-                n.predicted -> if (isEn) "Predicted from ${n.hours}h of use" else "지금까지 ${n.hours}시간 기록으로 예측한 점수"
-                isEn -> "From your last ${n.days} ${if (n.days == 1) "day" else "days"}"
-                else -> "지난 ${n.days}일 기록으로 본 점수"
+                n.days <= 1 -> if (isEn) "Your last ${n.hours}h in one score" else "최근 ${n.hours}시간의 사용과 쉼을 담은 점수예요"
+                isEn -> "Your last ${n.days} days in one score"
+                else -> "최근 ${n.days}일의 사용과 쉼을 담은 점수예요"
             }
         } to null
         HomeHeadline.Flow -> flowText to null
     }
     val subline = if (headline is HomeHeadline.FirstScore) {
-        if (isEn) "It moves toward your own score as you go" else "쓸수록 내 점수에 가까워져요"
-    } else advice ?: if (isEn) "Your Core Index is holding steady." else "코어 지수가 안정적으로 유지되고 있습니다."
+        firstScoreAnalysis(headline.notice, isEn)
+    } else advice ?: if (isEn) "Your Core Index is holding steady." else "지금은 무리 없이 쓰고 있어요."
 
     Column(
         modifier = Modifier
@@ -4610,13 +4659,13 @@ private fun HomeFirstPage(
                     )
                     Text(
                         text = subline, fontSize = DigitsTextSize.body, lineHeight = 18.sp, textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (headline is HomeHeadline.FirstScore) 3 else 2, overflow = TextOverflow.Ellipsis
                     )
                 }
             }
         }
 
-        // ---- 최근 24시간 그래프 (자리와 누르기만. 그림은 HomeMorphLayer) / 첫날은 오늘 많이 쓴 앱 ----
+        // ---- 최근 24시간 그래프 (자리와 누르기만. 그림은 HomeMorphLayer) / 첫날은 최근 많이 쓴 앱 ----
         Box(modifier = Modifier.fillMaxWidth().weight(1.2f).homeAnchor(anchors, HomeMorphAnchors.CARD)) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (anchors.ready) 0f else 1f }) {
                 HomeChartCardContent(isEn = isEn, comparison = selfComparison) {
@@ -4628,7 +4677,7 @@ private fun HomeFirstPage(
                     )
                 }
             }
-            if (todayTopApps != null) TodayTopAppsCard(todayTopApps, onOpenApps, Modifier.fillMaxSize().graphicsLayer(fadeOut))
+            if (recentTopApps != null) RecentTopAppsCard(recentTopApps, onOpenApps, Modifier.fillMaxSize().graphicsLayer(fadeOut))
         }
 
         // 목표 한 줄 · 위로 밀어 더 보기
@@ -4790,6 +4839,7 @@ private fun HomeMorphLayer(
     score: Int,
     grade: ScoreTier,
     celebrate: Boolean,
+    startScoreFrom: Int?,
     samples: List<CoreIndexSampleEntity>,
     selfComparison: HomeSelfComparison,
     /** 첫날에는 그래프 자리에 앱 비교 카드가 있어, 위로 밀 때부터 그래프가 나타납니다. */
@@ -4887,7 +4937,8 @@ private fun HomeMorphLayer(
                 score = score,
                 grade = context.localizedGrade(grade),
                 size = with(density) { gaugeStart.width.toDp() },
-                celebrate = celebrate
+                celebrate = celebrate,
+                startFrom = startScoreFrom
             )
         }
     }
@@ -4936,7 +4987,7 @@ private fun HomeBenchmarkCard(table: com.digitscore.app.data.benchmark.Benchmark
             }
             if (table.isEstimate) {
                 Text(
-                    if (isEn) "Estimated from typical usage until 5 or more people join." else "참여자가 5명 모이기 전까지는 일반적인 사용량으로 계산한 추정값입니다.",
+                    if (isEn) "Estimated from typical usage until 5 or more people join." else "참여자가 5명 모일 때까지는 추정 평균이에요.",
                     fontSize = DigitsTextSize.caption, lineHeight = 15.sp, color = MaterialTheme.colorScheme.outline
                 )
             }

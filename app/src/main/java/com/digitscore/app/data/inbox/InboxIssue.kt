@@ -13,17 +13,17 @@ enum class InboxIssue {
     OVERLAY;
 
     fun title(english: Boolean): String = when (this) {
-        USAGE_ACCESS -> if (english) "Core Index is not being measured" else "코어 지수 측정이 멈췄습니다"
-        NOTIFICATIONS -> if (english) "Notifications are off" else "알림이 꺼져 있습니다"
-        OVERLAY -> if (english) "Screen traffic light can't show" else "화면 신호등이 켜지지 않습니다"
+        USAGE_ACCESS -> if (english) "Core Index is not being measured" else "코어 지수 측정이 멈췄어요"
+        NOTIFICATIONS -> if (english) "Notifications are off" else "알림이 꺼져 있어요"
+        OVERLAY -> if (english) "Screen traffic light can't show" else "화면 신호등이 켜지지 않아요"
     }
 
     fun body(english: Boolean): String = when (this) {
-        USAGE_ACCESS -> if (english) "Allow usage access again." else "사용 정보 접근을 다시 허용해 주세요."
-        NOTIFICATIONS -> if (english) "Index notices and goal alerts can't reach you. Turn on notifications for DigitsCore."
-        else "지수 안내와 목표 알림을 받을 수 없습니다. DigitsCore 알림을 켜 주세요."
-        OVERLAY -> if (english) "Allow 'Display over other apps' for DigitsCore."
-        else "DigitsCore의 '다른 앱 위에 표시'를 허용해 주세요."
+        USAGE_ACCESS -> if (english) "It can't see which apps you use. Switch DigitsCore back on." else "어떤 앱을 썼는지 볼 수 없어요. DigitsCore를 다시 켜 주세요."
+        NOTIFICATIONS -> if (english) "We can't tell you when to take a break or when you are close to a goal."
+        else "쉬어 갈 때와 목표에 가까울 때 알려 드릴 수 없어요."
+        OVERLAY -> if (english) "It needs your permission to light the screen edge when you use the phone for long."
+        else "오래 이어 쓸 때 화면 가장자리에 불을 켜려면 허용이 필요해요."
     }
 
     companion object {

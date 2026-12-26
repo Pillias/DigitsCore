@@ -82,9 +82,9 @@ fun HabitReviewCard(
                 Text(
                     text = if (gradesLocked) {
                         if (english) "Used 90+ min on 3+ days. If Managed fits better, request a grade change."
-                        else "최근 7일 중 3일 이상 90min 넘게 사용했습니다. 관리 등급이 맞다면 변경을 요청해 주세요."
+                        else "최근 7일 중 3일 이상 90min 넘게 썼어요. 점수를 더 많이 낮추는 '관리 앱'으로 바꿔 달라고 요청할 수 있어요."
                     } else if (english) "Used 90+ min on 3+ days. Applies to future scoring."
-                        else "최근 7일 중 3일 이상 90min 넘게 사용했습니다. 변경 후 사용부터 반영합니다.",
+                        else "최근 7일 중 3일 이상 90min 넘게 사용했어요. 변경 후 사용부터 반영해요.",
                     fontSize = DigitsTextSize.label,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 15.sp

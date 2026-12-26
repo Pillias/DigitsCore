@@ -48,7 +48,7 @@ object GradeChangeRequest {
     /** 버튼 아래 설명 (PHASE2_WORK_SPEC B.3). */
     fun explanation(english: Boolean): String =
         if (english) "Tell us if this app's default grade looks wrong. Your mail app opens, and you can check the message before sending."
-        else "이 앱의 기본 등급이 맞지 않으면 알려 주세요. 메일 앱이 열리고, 보내기 전에 내용을 확인할 수 있습니다."
+        else "이 앱의 기본 등급이 맞지 않으면 알려 주세요. 메일 앱이 열리고, 보내기 전에 내용을 확인할 수 있어요."
 
     fun buttonLabel(english: Boolean): String = if (english) "Request a grade change" else "등급 변경 요청"
 }

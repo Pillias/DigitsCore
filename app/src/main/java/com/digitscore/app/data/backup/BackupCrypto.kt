@@ -23,7 +23,7 @@ object BackupCrypto {
         bytes.size >= HEADER_BYTES + 16 && bytes.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)
 
     fun encrypt(plainBytes: ByteArray, password: CharArray): ByteArray {
-        require(password.size >= 4) { "백업 비밀번호는 4자 이상이어야 합니다." }
+        require(password.size >= 4) { "백업 비밀번호는 4자 이상이어야 해요." }
         val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
         val iv = ByteArray(IV_BYTES).also(SecureRandom()::nextBytes)
         val header = ByteBuffer.allocate(HEADER_BYTES)
@@ -45,14 +45,14 @@ object BackupCrypto {
     }
 
     fun decrypt(encryptedBytes: ByteArray, password: CharArray): ByteArray {
-        require(isEncryptedBackup(encryptedBytes)) { "DigitsCore 암호화 백업 파일이 아닙니다." }
+        require(isEncryptedBackup(encryptedBytes)) { "DigitsCore 암호화 백업 파일이 아니에요." }
         require(password.isNotEmpty()) { "백업 비밀번호를 입력하세요." }
         val buffer = ByteBuffer.wrap(encryptedBytes)
         val magic = ByteArray(MAGIC.size).also(buffer::get)
         require(magic.contentEquals(MAGIC))
-        require(buffer.get() == FORMAT_VERSION) { "지원하지 않는 백업 암호화 버전입니다." }
+        require(buffer.get() == FORMAT_VERSION) { "지원하지 않는 백업 암호화 버전이에요." }
         val iterations = buffer.int
-        require(iterations in 100_000..2_000_000) { "올바르지 않은 키 파생 설정입니다." }
+        require(iterations in 100_000..2_000_000) { "올바르지 않은 키 파생 설정이에요." }
         val salt = ByteArray(SALT_BYTES).also(buffer::get)
         val iv = ByteArray(IV_BYTES).also(buffer::get)
         val ciphertext = ByteArray(buffer.remaining()).also(buffer::get)
@@ -64,7 +64,7 @@ object BackupCrypto {
             cipher.updateAAD(header)
             cipher.doFinal(ciphertext)
         } catch (error: Exception) {
-            throw IllegalArgumentException("비밀번호가 다르거나 백업 파일이 손상되었습니다.", error)
+            throw IllegalArgumentException("비밀번호가 다르거나 백업 파일이 손상되었어요.", error)
         } finally {
             key.encoded?.fill(0)
         }
