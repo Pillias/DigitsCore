@@ -1,6 +1,6 @@
 # Google Play 스토어 등록정보
 
-기준 빌드: v1.1.6 (2026-12-25 게시). Play Console → 사용자 늘리기 → 스토어 등록정보에 언어별로 붙여 넣습니다.
+기준 빌드: v1.1.6 (2026-12-25 게시), 앱 이름·짧은 설명·자세한 설명 첫 문장은 2026-12-26 게시. Play Console → 사용자 늘리기 → 스토어 등록정보에 언어별로 붙여 넣습니다.
 제한: 앱 이름 30자, 짧은 설명 80자, 자세한 설명 4,000자. 짧은 설명에 엔 대시(–)를 쓰면 Play가 가이드라인 경고를 냅니다.
 기능이나 권한이 바뀌면 이 파일을 같은 변경에서 고칩니다. 문구의 기준은 [제품 원칙](../PRODUCT_PRINCIPLES.md)입니다(점수 하나로 어제·최근의 나와 비교해 나아지고 싶게, 막지 않음).
 앱 이름을 바꾸면 다시 심사를 받고, 진행 중인 검토가 있으면 처음부터 다시 시작합니다. 검토가 없을 때 바꿉니다.
@@ -33,19 +33,23 @@ Play의 'AI 애셋 선언'에서는 아이콘과 대표 이미지에만 AI 라�
 
 ### 앱 이름
 
-DigitsCore: 스크린타임·핸드폰 사용시간
+DigitsCore: 차단 없는 스크린타임 점수
 
-(이전: DigitsCore - 코어 지수 디지털 웰빙. "코어 지수"는 검색하는 사람이 없어 사람들이 찾는 말로 바꿉니다. 2026-11-19 검색어 조사: "스크린타임"이 검색량이 가장 많고, Play 자동완성에서 "핸드폰 사용"·"폰 사용" 다음 1순위가 "사용시간"입니다. "디지털 디톡스"는 검색량이 적어 짧은 설명으로 옮깁니다. 2026-11-19 v0.9.47 검토에 함께 제출, 2026-11-23 게시됨.)
+(이전: DigitsCore: 스크린타임·핸드폰 사용시간. 앱을 막지 않는다는 점을 이름에서 바로 알 수 있게 2026-12-26 바꿈. 빠진 검색어 "핸드폰 사용시간"은 자세한 설명 첫 문장에 넣음.)
+
+(그 전: DigitsCore - 코어 지수 디지털 웰빙. "코어 지수"는 검색하는 사람이 없어 사람들이 찾는 말로 바꿉니다. 2026-11-19 검색어 조사: "스크린타임"이 검색량이 가장 많고, Play 자동완성에서 "핸드폰 사용"·"폰 사용" 다음 1순위가 "사용시간"입니다. "디지털 디톡스"는 검색량이 적어 짧은 설명으로 옮깁니다. 2026-11-19 v0.9.47 검토에 함께 제출, 2026-11-23 게시됨.)
 
 ### 짧은 설명
 
-스마트폰 사용과 휴식의 균형을 1~99점 코어 지수 하나로. 강제 잠금 없는 디지털 디톡스.
+강제로 막는 기능은 없습니다. 폰 사용과 쉰 시간을 1~99점 하나로, 어제의 나와 비교하세요.
 
-(이전: …앱을 잠그지 않는 디지털 디톡스. "잠그지 않는다"만 쓰면 아무 기능이 없는 것처럼 읽혀 1.0.0에서 "강제 잠금 없는"으로 바꿉니다. 스크린샷 1번 문구도 같은 이유로 바꿨습니다.)
+(이전: 스마트폰 사용과 휴식의 균형을 1~99점 코어 지수 하나로. 강제 잠금 없는 디지털 디톡스.)
+
+(그 전: …앱을 잠그지 않는 디지털 디톡스. "잠그지 않는다"만 쓰면 아무 기능이 없는 것처럼 읽혀 1.0.0에서 "강제 잠금 없는"으로 바꿉니다. 스크린샷 1번 문구도 같은 이유로 바꿨습니다.)
 
 ### 자세한 설명
 
-스마트폰 사용에 대한 자세한 내용을 보여주는 앱은 많습니다. 그런데 너무 자세한 내용은 오히려 지금 내 상태를 아는 데 방해가 된다고 생각했습니다. 그래서 지금 사용과 휴식의 균형을 1~99점 코어 지수 하나로 보여 줍니다. 앱을 강제로 잠그지 않습니다. 대신 점수로 지금의 나를 어제·지난주의 나와 비교하게 해서, 조금 더 나아지고 싶은 마음이 들게 합니다.
+핸드폰 사용시간을 자세히 보여주는 앱은 많습니다. 그런데 너무 자세한 내용은 오히려 지금 내 상태를 아는 데 방해가 된다고 생각했습니다. 그래서 지금 사용과 휴식의 균형을 1~99점 코어 지수 하나로 보여 줍니다. 앱을 강제로 잠그지 않습니다. 대신 점수로 지금의 나를 어제·지난주의 나와 비교하게 해서, 조금 더 나아지고 싶은 마음이 들게 합니다.
 
 이름에는 두 가지 뜻이 있습니다. 디지털 디톡스(Digital detox)의 점수(Score)를 보여 준다는 뜻과, 이것이 숫자(Digits)의 핵심(Core)이라는 뜻입니다.
 
@@ -110,15 +114,19 @@ DigitsCore는 의료용 앱이 아닙니다. 코어 지수는 스마트폰 사�
 
 ### App name
 
-DigitsCore Screen Time Tracker
+DigitsCore: Screen Time Score
 
-(Previously: DigitsCore: Core Index. 2026-11-19 search check, US: "screen time" has by far the most search volume, and Play autocomplete suggests "screen time tracker", "phone usage tracker" and "app usage tracker". Nobody searches for "score". The name is exactly 30 characters, so there is no colon. Submitted with the v0.9.47 review on 2026-11-19, live since 2026-11-23.)
+(Previously: DigitsCore Screen Time Tracker. Changed 2026-12-26 together with the Korean name.)
+
+(Before that: DigitsCore: Core Index. 2026-11-19 search check, US: "screen time" has by far the most search volume, and Play autocomplete suggests "screen time tracker", "phone usage tracker" and "app usage tracker". Nobody searches for "score". The name is exactly 30 characters, so there is no colon. Submitted with the v0.9.47 review on 2026-11-19, live since 2026-11-23.)
 
 ### Short description
 
-One Core Index for phone usage and rest. A digital detox with no forced locks.
+No blocking. Your phone use and breaks as one score from 1 to 99, vs. yesterday.
 
-(Previously: …A digital detox that never locks apps. Changed for 1.0.0 together with screenshot caption 1.)
+(Previously: One Core Index for phone usage and rest. A digital detox with no forced locks.)
+
+(Before that: …A digital detox that never locks apps. Changed for 1.0.0 together with screenshot caption 1.)
 
 ### Full description
 
