@@ -25,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,7 +41,6 @@ import com.digitscore.app.data.UsageHistoryImporter
 import com.digitscore.app.data.UsageStatsHelper
 import com.digitscore.app.i18n.AppLocale
 import com.digitscore.app.model.AppCategoryPolicy
-import com.digitscore.app.model.AppUsage
 import com.digitscore.app.ui.theme.DigitsShape
 import com.digitscore.app.ui.theme.DigitsTextSize
 import kotlinx.coroutines.Dispatchers
@@ -50,50 +48,40 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** 첫날 그래프 자리에 보여 줄 내용. [close]하면 다시 나오지 않고 그래프로 바뀝니다. */
-class TodayTopApps(val rows: List<TopAppComparison>, val yesterdayHasEvidence: Boolean, val close: () -> Unit)
+class RecentTopAppsContent(val summary: RecentTopAppsSummary, val close: () -> Unit)
 
 /**
- * 처음 측정을 시작하고 24시간 동안: 오늘 가장 많이 쓴 앱 3개와 어제 같은 시각까지의 사용 시간.
- * 그래프에 그릴 기록이 아직 없는 첫날에도 첫 화면이 나와 어제의 나를 비교하게 합니다. 보여 줄 것이 없으면 null.
+ * 처음 측정을 시작하고 24시간 동안: 최근 7일 동안 가장 많이 쓴 앱 3개와 하루 평균.
+ * 폰에 이미 남아 있던 기록이라 첫날 아침에도 내 이야기가 나옵니다. 보여 줄 것이 없으면 null.
  */
 @Composable
-fun rememberTodayTopApps(todayApps: List<AppUsage>): TodayTopApps? {
+fun rememberRecentTopApps(): RecentTopAppsContent? {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("dashboard_notices", android.content.Context.MODE_PRIVATE) }
     var dismissed by remember { mutableStateOf(prefs.getBoolean(KEY, false)) }
     val startedAt = remember { UsageHistoryImporter.getFirstTrackingStartedAt(context) }
+    var summary by remember { mutableStateOf<RecentTopAppsSummary?>(null) }
+    val visible = !dismissed && RecentTopApps.isInShowWindow(startedAt, System.currentTimeMillis())
 
-    var yesterday by remember { mutableStateOf<List<AppUsage>?>(null) }
-    var yesterdayHasEvidence by remember { mutableStateOf(true) }
-    var lastYesterdayQuery by remember { mutableLongStateOf(0L) }
-    val visible = !dismissed && TodayVsYesterdayTopApps.isInShowWindow(startedAt, System.currentTimeMillis())
-
-    // 오늘 목록이 새로 올 때마다 어제 같은 시각까지도 다시 셉니다(10분에 한 번까지만).
-    LaunchedEffect(visible, todayApps) {
+    LaunchedEffect(visible) {
         if (!visible) return@LaunchedEffect
-        val now = System.currentTimeMillis()
-        if (yesterday != null && now - lastYesterdayQuery < REQUERY_MILLIS) return@LaunchedEffect
-        val snapshot = withContext(Dispatchers.IO) {
-            val weights = AppCategoryPolicy.effectiveSavedWeights(
-                DigitsDatabase.getInstance(context).appDao().getAllAppWeights().first()
-            ) { it.isUserModified }.associateBy { it.packageName }
-            val range = TodayVsYesterdayTopApps.yesterdaySameTimeRange(now)
-            UsageStatsHelper.getUsageSnapshotForRange(context, weights, range.first, range.last)
+        summary = withContext(Dispatchers.IO) {
+            runCatching {
+                val now = System.currentTimeMillis()
+                val weights = AppCategoryPolicy.effectiveSavedWeights(
+                    DigitsDatabase.getInstance(context).appDao().getAllAppWeights().first()
+                ) { it.isUserModified }.associateBy { it.packageName }
+                val from = now - RecentTopApps.HISTORY_DAYS * RecentTopApps.DAY_MILLIS
+                val snapshot = UsageStatsHelper.getUsageSnapshotForRange(context, weights, from, now)
+                val firstUse = snapshot.foregroundSegments.minOfOrNull { it.startTimeMillis } ?: now
+                RecentTopApps.summarize(snapshot.appsUsage, now - firstUse, setOf(context.packageName))
+            }.getOrNull()
         }
-        yesterday = snapshot.appsUsage
-        yesterdayHasEvidence = snapshot.hasForegroundEvidence || snapshot.appsUsage.isNotEmpty()
-        lastYesterdayQuery = now
     }
 
-    val rows = remember(todayApps, yesterday) {
-        TodayVsYesterdayTopApps.compare(
-            today = todayApps,
-            yesterday = yesterday.orEmpty(),
-            excludePackages = setOf(context.packageName)
-        )
-    }
-    if (!visible || yesterday == null || rows.isEmpty()) return null
-    return TodayTopApps(rows, yesterdayHasEvidence) {
+    val current = summary
+    if (!visible || current == null || current.rows.isEmpty()) return null
+    return RecentTopAppsContent(current) {
         prefs.edit().putBoolean(KEY, true).apply()
         dismissed = true
     }
@@ -101,7 +89,7 @@ fun rememberTodayTopApps(todayApps: List<AppUsage>): TodayTopApps? {
 
 /** 첫 화면 그래프 자리에 들어가는 카드. 자리가 좁거나 글씨가 크면 앱 수를 줄입니다. */
 @Composable
-fun TodayTopAppsCard(content: TodayTopApps, onOpenApps: () -> Unit, modifier: Modifier = Modifier) {
+fun RecentTopAppsCard(content: RecentTopAppsContent, onOpenApps: () -> Unit, modifier: Modifier = Modifier) {
     val english = AppLocale.currentLanguage(LocalContext.current) == AppLocale.ENGLISH
     val fontScale = LocalDensity.current.fontScale
     Card(
@@ -112,11 +100,15 @@ fun TodayTopAppsCard(content: TodayTopApps, onOpenApps: () -> Unit, modifier: Mo
         Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = if (english) "Today's top apps" else "오늘 많이 쓴 앱",
+                    text = when {
+                        content.summary.days <= 1 -> if (english) "Most used so far" else "지금까지 많이 쓴 앱"
+                        english -> "Most used, last ${content.summary.days} days"
+                        else -> "최근 ${content.summary.days}일 많이 쓴 앱"
+                    },
                     fontWeight = FontWeight.Bold, fontSize = DigitsTextSize.emphasis, maxLines = 1
                 )
                 Text(
-                    text = if (english) "vs yesterday by now" else "어제 이 시각까지와 비교",
+                    text = if (content.summary.days <= 1) "" else if (english) "Daily average" else "하루 평균",
                     modifier = Modifier.weight(1f).padding(start = 8.dp),
                     fontSize = DigitsTextSize.caption, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -127,22 +119,17 @@ fun TodayTopAppsCard(content: TodayTopApps, onOpenApps: () -> Unit, modifier: Mo
                 }
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-                val rowHeight = 22.dp * fontScale + 13.dp
-                val shown = content.rows.take((maxHeight / rowHeight).toInt().coerceIn(1, 3))
-                val longest = shown.maxOf { maxOf(it.todayMillis, it.yesterdayMillis) }.coerceAtLeast(1L)
+                val rowHeight = 20.dp * fontScale + 10.dp
+                val shown = content.summary.rows.take((maxHeight / rowHeight).toInt().coerceIn(1, 3))
+                val longest = shown.maxOf { it.minutes }.coerceAtLeast(1L)
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
                     shown.forEach { row ->
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(row.appName, Modifier.weight(1f), fontSize = DigitsTextSize.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${row.todayMillis / 60_000L}min", fontSize = DigitsTextSize.body, fontWeight = FontWeight.Bold, maxLines = 1)
-                                Text(
-                                    yesterdayLabel(row, content.yesterdayHasEvidence, english), Modifier.padding(start = 6.dp),
-                                    fontSize = DigitsTextSize.caption, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1
-                                )
+                                Text("${row.minutes}min", fontSize = DigitsTextSize.body, fontWeight = FontWeight.Bold, maxLines = 1)
                             }
-                            Bar(row.todayMillis.toFloat() / longest, MaterialTheme.colorScheme.primary)
-                            Bar(row.yesterdayMillis.toFloat() / longest, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+                            Bar(row.minutes.toFloat() / longest, MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -159,9 +146,3 @@ private fun Bar(fraction: Float, color: Color) {
 }
 
 private const val KEY = "top_apps_grade_check_done"
-private const val REQUERY_MILLIS = 10 * 60 * 1_000L
-
-private fun yesterdayLabel(row: TopAppComparison, hasEvidence: Boolean, english: Boolean): String {
-    if (!hasEvidence) return if (english) "No record yesterday" else "어제 기록 없음"
-    return if (english) "Yesterday ${row.yesterdayMillis / 60_000L}min" else "어제 ${row.yesterdayMillis / 60_000L}min"
-}

@@ -174,8 +174,8 @@ fun InboxDialog(
                 if (list != null && list.isEmpty()) {
                     item(key = "empty") {
                         Text(
-                            if (english) "Nothing yet. Index notices, screen traffic lights, goals and weekly reports stay here for 30 days."
-                            else "아직 소식이 없습니다. 지수 안내, 화면 신호등, 목표, 주간 리포트가 여기에 30일 동안 남습니다.",
+                            if (english) "Nothing yet. You can look back at notifications from DigitsCore here."
+                            else "아직 받은 알림이 없어요. DigitsCore가 보낸 알림을 여기서 다시 볼 수 있어요.",
                             fontSize = DigitsTextSize.body,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(vertical = 24.dp)
@@ -236,8 +236,8 @@ fun InboxDialog(
                     Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         MoreLink(if (english) "Update history" else "업데이트 기록") { showHistory = true }
                         Text(
-                            if (english) "Kept on this phone only and deleted after 30 days. Swipe a line to delete it."
-                            else "이 휴대폰에만 남고 30일이 지나면 지워집니다. 한 줄을 옆으로 밀면 지울 수 있습니다.",
+                            if (english) "Swipe to delete. Older than 30 days are deleted automatically."
+                            else "옆으로 밀면 지울 수 있어요. 30일이 지나면 저절로 지워져요.",
                             fontSize = DigitsTextSize.caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

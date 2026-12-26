@@ -90,12 +90,12 @@ object UsageHistoryImporter {
     ) {
         fun message(isEn: Boolean): String {
             if (importedDaysCount == 0) {
-                return if (isEn) "No past records found to import." else "불러올 수 있는 지난 기록이 없습니다."
+                return if (isEn) "No past records found to import." else "불러올 수 있는 지난 기록이 없어요."
             }
             return if (isEn) {
                 "Imported $importedDaysCount days ($startDateString to $endDateString)."
             } else {
-                "${startDateString}~${endDateString} 기록 ${importedDaysCount}일을 불러왔습니다."
+                "${startDateString}~${endDateString} 기록 ${importedDaysCount}일을 불러왔어요."
             }
         }
     }

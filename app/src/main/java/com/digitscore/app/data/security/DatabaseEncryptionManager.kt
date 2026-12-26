@@ -51,7 +51,7 @@ object DatabaseEncryptionManager {
         val keyFile = File(context.noBackupFilesDir, KEY_FILE_NAME)
         if (databaseFile.exists() && !isPlaintextDatabase(databaseFile) && !keyFile.exists()) {
             throw DatabaseEncryptionException(
-                "암호화된 사용 기록의 기기 키를 찾을 수 없습니다. 앱 데이터를 삭제하거나 암호화 백업을 복원해야 합니다."
+                "암호화된 사용 기록의 기기 키를 찾을 수 없어요. 앱 데이터를 삭제하거나 암호화 백업을 복원해야 해요."
             )
         }
 
@@ -153,7 +153,7 @@ object DatabaseEncryptionManager {
             cipher.init(Cipher.DECRYPT_MODE, getExistingWrappingKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
             return cipher.doFinal(encrypted)
         } catch (error: Exception) {
-            throw DatabaseEncryptionException("기기 보안 키로 사용 기록을 열 수 없습니다.", error)
+            throw DatabaseEncryptionException("기기 보안 키로 사용 기록을 열 수 없어요.", error)
         }
     }
 
@@ -175,7 +175,7 @@ object DatabaseEncryptionManager {
 
     private fun getExistingWrappingKey(): SecretKey =
         getExistingWrappingKeyOrNull()
-            ?: throw DatabaseEncryptionException("기기 보안 키가 삭제되었거나 무효화되었습니다.")
+            ?: throw DatabaseEncryptionException("기기 보안 키가 삭제되었거나 무효화되었어요.")
 
     private fun getExistingWrappingKeyOrNull(): SecretKey? {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -201,7 +201,7 @@ object DatabaseEncryptionManager {
             sourceVersion = source.version
         } catch (error: Exception) {
             deleteDatabaseFiles(tempFile)
-            throw DatabaseEncryptionException("기존 사용 기록을 암호화하는 중 오류가 발생했습니다.", error)
+            throw DatabaseEncryptionException("기존 사용 기록을 암호화하는 중 오류가 발생했어요.", error)
         } finally {
             source.close()
         }
@@ -224,7 +224,7 @@ object DatabaseEncryptionManager {
             encrypted.version = sourceVersion
         } catch (error: Exception) {
             deleteDatabaseFiles(tempFile)
-            throw DatabaseEncryptionException("기존 사용 기록을 암호화하는 중 오류가 발생했습니다.", error)
+            throw DatabaseEncryptionException("기존 사용 기록을 암호화하는 중 오류가 발생했어요.", error)
         } finally {
             encrypted.close()
         }
@@ -233,20 +233,20 @@ object DatabaseEncryptionManager {
         deleteDatabaseFiles(backupFile)
         // 평문 WAL/SHM이 새 암호화 DB와 같은 이름으로 재사용되지 않도록 먼저 제거합니다.
         deleteAuxiliaryFiles(databaseFile)
-        check(databaseFile.renameTo(backupFile)) { "평문 DB 백업 파일을 만들 수 없습니다." }
+        check(databaseFile.renameTo(backupFile)) { "평문 DB 백업 파일을 만들 수 없어요." }
         try {
-            check(tempFile.renameTo(databaseFile)) { "암호화 DB를 적용할 수 없습니다." }
+            check(tempFile.renameTo(databaseFile)) { "암호화 DB를 적용할 수 없어요." }
             verifyEncryptedDatabase(databaseFile, passphraseText)
         } catch (error: Exception) {
             deleteDatabaseFiles(databaseFile)
             backupFile.renameTo(databaseFile)
-            throw DatabaseEncryptionException("암호화 DB 교체에 실패하여 기존 기록을 복구했습니다.", error)
+            throw DatabaseEncryptionException("암호화 DB 교체에 실패하여 기존 기록을 복구했어요.", error)
         }
     }
 
     private fun verifyEncryptedDatabase(file: File, passphrase: String) {
-        require(file.exists() && file.length() > 0L) { "암호화 DB 파일이 생성되지 않았습니다." }
-        require(!isPlaintextDatabase(file)) { "DB가 평문 상태로 남아 있습니다." }
+        require(file.exists() && file.length() > 0L) { "암호화 DB 파일이 생성되지 않았어요." }
+        require(!isPlaintextDatabase(file)) { "DB가 평문 상태로 남아 있어요." }
         val database = SQLiteDatabase.openDatabase(
             file.absolutePath,
             passphrase,
@@ -257,14 +257,14 @@ object DatabaseEncryptionManager {
         try {
             database.rawQuery("PRAGMA integrity_check", emptyArray()).use { cursor ->
                 require(cursor.moveToFirst() && cursor.getString(0).equals("ok", ignoreCase = true)) {
-                    "암호화 DB 무결성 검증에 실패했습니다."
+                    "암호화 DB 무결성 검증에 실패했어요."
                 }
             }
             database.rawQuery(
                 "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='user_settings'",
                 emptyArray()
             ).use { cursor ->
-                require(cursor.moveToFirst() && cursor.getInt(0) == 1) { "필수 테이블이 누락되었습니다." }
+                require(cursor.moveToFirst() && cursor.getInt(0) == 1) { "필수 테이블이 누락되었어요." }
             }
         } finally {
             database.close()
@@ -284,7 +284,7 @@ object DatabaseEncryptionManager {
             }
             backupFile.exists() -> {
                 deleteDatabaseFiles(tempFile)
-                check(backupFile.renameTo(databaseFile)) { "중단된 DB 이전을 복구할 수 없습니다." }
+                check(backupFile.renameTo(databaseFile)) { "중단된 DB 이전을 복구할 수 없어요." }
             }
             else -> deleteDatabaseFiles(tempFile)
         }
@@ -319,7 +319,7 @@ object DatabaseEncryptionManager {
             output.write(bytes)
             output.fd.sync()
         }
-        check(temp.renameTo(target)) { "보안 키 파일을 저장할 수 없습니다." }
+        check(temp.renameTo(target)) { "보안 키 파일을 저장할 수 없어요." }
     }
 }
 

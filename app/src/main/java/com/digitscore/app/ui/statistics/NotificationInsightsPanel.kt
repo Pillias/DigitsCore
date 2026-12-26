@@ -76,7 +76,7 @@ private const val KEY_ACCESS_TIP_CLOSED = "access_tip_closed"
 private data class Loaded(val report: NotificationReport, val labels: Map<String, String>, val accessOn: Boolean, val connected: Boolean)
 
 /**
- * 통계 > 알림. 앱별로 알림이 몇 번 오는지, 쓸데없는 알림 후보, 끄는 화면까지 바로 가는 버튼.
+ * 통계 > 알림. 앱별로 알림이 몇 번 오는지, 쓸데없는 알림 후보, 필요 없는 종류를 골라 끄는 창.
  * 알림 접근을 켜면 조용한 알림까지 세고 알림 종류별로 끄거나 쌓인 알림을 치울 수 있습니다.
  */
 @Composable
@@ -151,7 +151,7 @@ fun NotificationInsightsPanel(modifier: Modifier = Modifier) {
                 report.effects.take(5).forEach { EffectRow(it, data.labels[it.packageName] ?: it.packageName, english) }
                 Text(
                     if (english) "Before you opened the app's notification settings, compared with the latest days."
-                    else "알림 설정을 열기 전과 최근을 같은 날 수로 비교합니다.",
+                    else "알림 설정을 열기 전과 최근을 같은 날 수로 비교해요.",
                     fontSize = DigitsTextSize.caption, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -160,26 +160,24 @@ fun NotificationInsightsPanel(modifier: Modifier = Modifier) {
         if (report.suggestions.isNotEmpty()) {
             Text(if (english) "Worth cutting down" else "줄여 볼 알림", fontWeight = FontWeight.Bold, fontSize = DigitsTextSize.titleLarge)
             Text(
-                if (english) "Based on the last 7 days. Calls, messengers and essential apps such as banking are left out. You decide what to turn off."
-                else "최근 7일 기준입니다. 전화·메신저와 은행 같은 '필수' 앱은 빼고 보여 줍니다. 끌지는 직접 정합니다.",
+                if (english) "Based on the last 7 days. Calls, messengers and essential apps such as banking are left out. You choose which kinds to turn off."
+                else "최근 7일 기준이에요. 전화·메신저와 은행 같은 '필수' 앱은 빼고 보여 줘요. 어떤 종류를 끌지는 직접 골라요.",
                 fontSize = DigitsTextSize.label, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             report.suggestions.take(5).forEach { stat ->
-                SuggestionRow(stat, data.labels[stat.packageName] ?: stat.packageName, english,
-                    onOpen = { selected = stat },
-                    onTurnOff = { NotificationAccess.openAppSettings(context, stat.packageName) })
+                SuggestionRow(stat, data.labels[stat.packageName] ?: stat.packageName, english, onOpen = { selected = stat })
             }
         } else if (report.dataSince == null || System.currentTimeMillis() - report.dataSince < NotificationInsights.MIN_DATA_DAYS * 24 * 3_600_000L) {
             Text(
                 if (english) "Suggestions appear after about 3 days of records."
-                else "알림 기록이 3일쯤 쌓이면 줄여 볼 알림을 골라 드립니다.",
+                else "알림 기록이 3일쯤 쌓이면 줄여 볼 알림을 골라 드려요.",
                 fontSize = DigitsTextSize.label, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         if (report.pausedCount > 0) {
             Text(
                 if (english) "Not suggesting ${report.pausedCount} ${if (report.pausedCount == 1) "app" else "apps"} for 7 days after you opened the settings."
-                else "알림 설정을 연 앱 ${report.pausedCount}개는 7일 동안 제안하지 않습니다.",
+                else "알림 설정을 연 앱 ${report.pausedCount}개는 7일 동안 제안하지 않아요.",
                 fontSize = DigitsTextSize.label, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -187,7 +185,7 @@ fun NotificationInsightsPanel(modifier: Modifier = Modifier) {
         Text(if (english) "By app" else "앱별 알림", fontWeight = FontWeight.Bold, fontSize = DigitsTextSize.titleLarge)
         if (report.apps.isEmpty()) {
             Text(
-                if (english) "No notifications recorded in this period." else "이 기간에 기록된 알림이 없습니다.",
+                if (english) "No notifications recorded in this period." else "이 기간에 기록된 알림이 없어요.",
                 fontSize = DigitsTextSize.body, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -294,10 +292,10 @@ private fun Summary(report: NotificationReport, period: NotificationPeriod, conn
         Text(
             if (connected) {
                 if (english) "Counting every notification, including silent ones. Titles and messages are never read."
-                else "조용한 알림까지 모든 알림을 셉니다. 제목과 내용은 읽지 않습니다."
+                else "조용한 알림까지 모든 알림을 세어요. 제목과 내용은 읽지 않아요."
             } else {
                 if (english) "Counts notifications that made a sound, vibration or pop-up."
-                else "소리·진동·팝업이 있었던 알림만 셉니다."
+                else "소리·진동·팝업이 있었던 알림만 세어요."
             },
             fontSize = DigitsTextSize.caption, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -371,7 +369,7 @@ private fun reasonLine(stat: AppNotificationStat, english: Boolean): String {
 }
 
 @Composable
-private fun SuggestionRow(stat: AppNotificationStat, label: String, english: Boolean, onOpen: () -> Unit, onTurnOff: () -> Unit) {
+private fun SuggestionRow(stat: AppNotificationStat, label: String, english: Boolean, onOpen: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
             .background(MaterialTheme.colorScheme.tile, DigitsShape.md)
@@ -384,7 +382,8 @@ private fun SuggestionRow(stat: AppNotificationStat, label: String, english: Boo
             CandidateTags(stat, english)
             Text(reasonLine(stat, english), fontSize = DigitsTextSize.label, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        TextButton(onClick = onTurnOff) { Text(if (english) "Turn off" else "알림 끄기", fontWeight = FontWeight.Bold) }
+        // 앱 전체를 끄게 하지 않고, 알림 종류와 안내가 있는 창을 먼저 엽니다.
+        TextButton(onClick = onOpen) { Text(if (english) "Choose" else "알림 고르기", fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -467,10 +466,10 @@ private fun AccessCard(
                     else "알림 접근을 켜면 조용한 알림까지 세고, 광고 같은 알림 종류만 골라 끄고, 쌓인 알림도 치울 수 있어요.")
                 !connected -> (if (english) "Notification access is reconnecting" else "알림 접근을 다시 연결하는 중") to
                     (if (english) "Until it reconnects, only sound and vibration notifications are counted."
-                    else "다시 연결될 때까지는 소리·진동 알림만 셉니다.")
+                    else "다시 연결될 때까지는 소리·진동 알림만 세어요.")
                 else -> (if (english) "Notification access is on" else "알림 자세히 보기 켜짐") to
                     (if (english) "Only the app, time and notification kind are used. Titles and messages are never read, and nothing leaves this phone."
-                    else "앱, 시각, 알림 종류만 씁니다. 제목과 내용은 읽지 않고 이 휴대폰 밖으로 보내지 않습니다.")
+                    else "앱, 시각, 알림 종류만 써요. 제목과 내용은 읽지 않고 이 휴대폰 밖으로 보내지 않아요.")
             }
             Text(title, fontSize = DigitsTextSize.bodyLarge, fontWeight = FontWeight.Bold)
             Text(body, fontSize = DigitsTextSize.label, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -497,17 +496,17 @@ private fun AccessInfoDialog(english: Boolean, onDismiss: () -> Unit, onContinue
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     if (english) "With notification access, DigitsCore can count silent notifications too, open the settings for one kind of notification (for example only promotions), and clear notifications piled up in the shade."
-                    else "알림 접근을 켜면 조용한 알림까지 세고, 광고처럼 한 종류의 알림 설정만 바로 열고, 알림창에 쌓인 알림을 치울 수 있습니다.",
+                    else "알림 접근을 켜면 조용한 알림까지 세고, 광고처럼 한 종류의 알림 설정만 바로 열고, 알림창에 쌓인 알림을 치울 수 있어요.",
                     fontSize = DigitsTextSize.body
                 )
                 Text(
                     if (english) "What is used: the app, the time, the notification kind and whether you tapped or dismissed it. Titles and messages are never read or saved, and nothing is sent off this phone."
-                    else "쓰는 정보: 앱, 시각, 알림 종류, 눌렀는지·지웠는지. 제목과 내용은 읽지도 저장하지도 않고, 이 휴대폰 밖으로 보내지 않습니다.",
+                    else "쓰는 정보: 앱, 시각, 알림 종류, 눌렀는지·지웠는지. 제목과 내용은 읽지도 저장하지도 않고, 이 휴대폰 밖으로 보내지 않아요.",
                     fontSize = DigitsTextSize.body
                 )
                 Text(
                     if (english) "Android will warn that the app could read all notifications. That is how the permission is worded for every app. You can turn it off anytime in the same screen."
-                    else "Android는 '모든 알림을 읽을 수 있다'고 경고합니다. 이 권한을 쓰는 모든 앱에 같은 문구가 나옵니다. 같은 화면에서 언제든 끌 수 있습니다.",
+                    else "Android는 '모든 알림을 읽을 수 있다'고 경고해요. 이 권한을 쓰는 모든 앱에 같은 문구가 나와요. 같은 화면에서 언제든 끌 수 있어요.",
                     fontSize = DigitsTextSize.label, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -534,6 +533,7 @@ private fun AppNotificationDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CandidateTags(stat, english)
+                KindChoice(stat, english)
                 DetailLine(if (english) "Notifications" else "알림", count(stat.count, english))
                 DetailLine(
                     if (english) "Opened within 30 min" else "30분 안에 열어 봄",
@@ -549,22 +549,6 @@ private fun AppNotificationDialog(
                     val compared = if (period != NotificationPeriod.FOUR_WEEKS) word
                         else if (english) "Last 2 weeks vs $word" else "$word → 최근 2주"
                     DetailLine(compared, if (english) "$prev to $cur" else "${prev}회 → ${cur}회")
-                }
-                if (stat.channels.isNotEmpty()) {
-                    Text(if (english) "By kind" else "알림 종류별", fontWeight = FontWeight.Bold, fontSize = DigitsTextSize.bodyLarge)
-                    Text(
-                        if (english) "Names come from the app. Open one to turn off only that kind."
-                        else "이름은 앱이 정한 값입니다. 열어서 그 종류만 끌 수 있습니다.",
-                        fontSize = DigitsTextSize.caption, color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    stat.channels.take(4).forEach { (channel, n) ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("$channel · ${count(n, english)}", fontSize = DigitsTextSize.label, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            TextButton(onClick = { NotificationAccess.openChannelSettings(context, stat.packageName, channel) }) {
-                                Text(if (english) "Open" else "열기")
-                            }
-                        }
-                    }
                 }
                 if (connected && (stat.activeNow ?: 0) > 0) {
                     OutlinedButton(
@@ -589,6 +573,41 @@ private fun AppNotificationDialog(
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(if (english) "Close" else "닫기") } }
+    )
+}
+
+/** 필요 없는 알림 종류만 고르게 합니다. 알림 접근을 켠 경우 많이 온 종류부터 바로 열 수 있습니다. */
+@Composable
+private fun KindChoice(stat: AppNotificationStat, english: Boolean) {
+    val context = LocalContext.current
+    Text(if (english) "Turn off only the kinds you don't need" else "필요 없는 종류만 끄기", fontWeight = FontWeight.Bold, fontSize = DigitsTextSize.bodyLarge)
+    if (stat.channels.isNotEmpty()) {
+        Text(
+            if (english) "Most frequent first. Names come from the app."
+            else "많이 온 순서예요. 이름은 앱이 정한 값이에요.",
+            fontSize = DigitsTextSize.caption, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        stat.channels.take(4).forEach { (channel, n) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("$channel · ${count(n, english)}", fontSize = DigitsTextSize.label, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                TextButton(onClick = { NotificationAccess.openChannelSettings(context, stat.packageName, channel) }) {
+                    Text(if (english) "Open" else "열기")
+                }
+            }
+        }
+    } else {
+        Text(
+            if (english) "In the notification settings, turn off kinds such as promotions or offers. Some apps don't separate kinds."
+            else "알림 설정에서 광고·혜택 같은 종류를 골라 끄세요. 종류를 나누지 않은 앱도 있어요.",
+            fontSize = DigitsTextSize.label, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    Text(
+        if (english) "If you turn off the whole app, important ones such as delivery or payment alerts stop too."
+        else "앱 전체를 끄면 배송·결제 같은 중요한 알림도 오지 않아요.",
+        fontSize = DigitsTextSize.label,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tile, DigitsShape.sm).padding(10.dp)
     )
 }
 
