@@ -123,7 +123,7 @@ fun WeeklyReportDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (isEn) "No recorded usage data found for the past week." else "지난주에 기록된 사용 데이터가 없습니다.",
+                            text = if (isEn) "No recorded usage data found for the past week." else "지난주에 기록된 사용 데이터가 없어요.",
                             fontSize = DigitsTextSize.body,
                             color = MaterialTheme.colorScheme.outline
                         )

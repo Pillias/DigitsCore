@@ -115,14 +115,14 @@ internal fun GoalItemDetailDialog(
     }
     val status = when (kind) {
         GoalKind.SCORE -> if (currentScore >= targetScore) {
-            if (isEn) "Now ${currentScore}P · ${currentScore - targetScore}P above the floor (${targetScore}P)"
+            if (isEn) "Now ${currentScore}P · ${currentScore - targetScore}P above your goal (${targetScore}P)"
             else "지금 ${currentScore}P · 목표(${targetScore}P)보다 ${currentScore - targetScore}P 높음"
         } else {
-            if (isEn) "Now ${currentScore}P · ${targetScore - currentScore}P below the floor (${targetScore}P)"
+            if (isEn) "Now ${currentScore}P · ${targetScore - currentScore}P below your goal (${targetScore}P)"
             else "지금 ${currentScore}P · 목표(${targetScore}P)까지 ${targetScore - currentScore}P 필요"
         }
         GoalKind.APP -> if (appName == null) {
-            if (isEn) "No app selected" else "아직 앱을 고르지 않았습니다"
+            if (isEn) "No app selected" else "아직 앱을 고르지 않았어요"
         } else if (appMins <= appLimit) {
             if (isEn) "${appMins}min used · ${appLimit - appMins}min left" else "${appMins}min 사용 · ${appLimit - appMins}min 남음"
         } else {
@@ -142,13 +142,13 @@ internal fun GoalItemDetailDialog(
     val criterion = when (kind) {
         GoalKind.SCORE -> if (isEn)
             "Met when the day's last Core Index (just before 05:00 the next morning) is at or above ${targetScore}P. A dip during the day is fine if you recover by the end."
-        else "하루의 마지막 코어 지수(다음 날 05:00 직전 값)가 ${targetScore}P 이상이면 달성입니다. 하루 중 잠시 내려가도 마지막에 회복하면 달성으로 봅니다."
+        else "하루의 마지막 코어 지수(다음 날 05:00 직전 값)가 ${targetScore}P 이상이면 달성이에요. 하루 중 잠시 내려가도 마지막에 회복하면 달성으로 봐요."
         GoalKind.APP -> if (isEn)
             "Met when ${appName ?: "the chosen app"} is used ${appLimit}min or less today (from 05:00). Other apps do not count toward this goal."
-        else "${appName ?: "고른 앱"}의 오늘(05:00부터) 사용 시간이 ${appLimit}min 이하이면 달성입니다. 다른 앱 사용은 이 목표에 들어가지 않습니다."
+        else "${appName ?: "고른 앱"}의 오늘(05:00부터) 사용 시간이 ${appLimit}min 이하이면 달성이에요. 다른 앱 사용은 이 목표에 들어가지 않아요."
         GoalKind.UNLOCK -> if (isEn)
             "Met when you unlock the screen ${unlockLimit} times or fewer today (from 05:00). Turning the screen on without unlocking is not counted."
-        else "오늘(05:00부터) 화면 잠금을 푼 횟수가 ${unlockLimit}회 이하이면 달성입니다. 잠금을 풀지 않고 화면만 켠 경우는 세지 않습니다."
+        else "오늘(05:00부터) 화면 잠금을 푼 횟수가 ${unlockLimit}회 이하이면 달성이에요. 잠금을 풀지 않고 화면만 켠 경우는 세지 않아요."
     }
     val howTo = when (kind) {
         GoalKind.SCORE -> if (isEn) listOf(
@@ -156,9 +156,9 @@ internal fun GoalItemDetailDialog(
             "Screen-off breaks restore the score; an evening break helps the last score most.",
             "Study and tool apps do not lower the score within their limits."
         ) else listOf(
-            "관리 앱은 연속 30min이 되기 전에 끊어 쓰면 감점이 빨라지지 않습니다.",
-            "화면을 끄고 쉬면 점수가 회복됩니다. 저녁 휴식이 마지막 점수에 가장 크게 반영됩니다.",
-            "권장·필수 앱은 정해진 시간 안에서는 점수를 낮추지 않습니다."
+            "관리 앱은 연속 30min이 되기 전에 끊어 쓰면 감점이 빨라지지 않아요.",
+            "화면을 끄고 쉬면 점수가 회복돼요. 저녁 휴식이 마지막 점수에 가장 크게 반영돼요.",
+            "권장·필수 앱은 정해진 시간 안에서는 점수를 낮추지 않아요."
         )
         GoalKind.APP -> if (isEn) listOf(
             "Decide how long you will use it before opening the app.",
@@ -166,8 +166,8 @@ internal fun GoalItemDetailDialog(
             "Moving the app off the first home screen reduces habitual opens."
         ) else listOf(
             "앱을 열기 전에 쓸 시간을 먼저 정해 보세요.",
-            "한도의 80%에 도달하면 알림으로 알려 줍니다.",
-            "앱을 홈 화면 첫 페이지에서 옮기면 무심코 여는 횟수가 줄어듭니다."
+            "한도의 80%에 도달하면 알림으로 알려 줘요.",
+            "앱을 홈 화면 첫 페이지에서 옮기면 무심코 여는 횟수가 줄어들어요."
         )
         GoalKind.UNLOCK -> if (isEn) listOf(
             "If you have many quick checks (closed within 7s), check notifications in batches.",
@@ -175,8 +175,8 @@ internal fun GoalItemDetailDialog(
             "See which hours have the most unlocks in the unlock analysis."
         ) else listOf(
             "7초 안에 끄는 짧은 확인이 많다면 알림을 모아서 확인해 보세요.",
-            "한도의 80%에 도달하면 알림으로 알려 줍니다.",
-            "잠금 해제 분석에서 횟수가 많은 시간대를 확인할 수 있습니다."
+            "한도의 80%에 도달하면 알림으로 알려 줘요.",
+            "잠금 해제 분석에서 횟수가 많은 시간대를 확인할 수 있어요."
         )
     }
     val unit = when (kind) {
@@ -216,7 +216,7 @@ internal fun GoalItemDetailDialog(
                     val recorded = trend.filter { it.achieved != null }
                     val met = recorded.count { it.achieved == true }
                     Text(
-                        if (recorded.isEmpty()) (if (isEn) "No records yet." else "아직 기록이 없습니다.")
+                        if (recorded.isEmpty()) (if (isEn) "No records yet." else "아직 기록이 없어요.")
                         else if (isEn) "Met on $met of ${recorded.size} recorded days (current goal ${target}${unit})"
                         else "기록 ${recorded.size}일 중 ${met}일 달성 (현재 목표 ${target}${unit} 기준)",
                         fontSize = DigitsTextSize.label,

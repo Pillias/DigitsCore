@@ -578,12 +578,20 @@ fun StatisticsScreen(onNavigateBack: () -> Unit, database: DigitsDatabase? = nul
                                     Text(text, fontSize = DigitsTextSize.tiny, color = legendText, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
                                 }
                             }
-                            LegendItem({ Box(Modifier.size(7.dp).background(ScoreYellow, CircleShape)) }, label("코어 지수", "Core Index"))
+                            val dailyLine = isWeekday || isPeriod
+                            if (dailyLine) {
+                                LegendItem({ Box(Modifier.width(10.dp).height(3.dp).background(MaterialTheme.colorScheme.primary, DigitsShape.bar)) },
+                                    if (isWeekday) label("평균 지수", "Average index") else label("하루 마지막 지수", "Index at day's end"))
+                                LegendItem({ Box(Modifier.width(9.dp).height(9.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f), DigitsShape.bar)) },
+                                    if (isWeekday) label("4주 최저~최고", "4-week low to high") else label("하루 최저~최고", "Day's low to high"))
+                            } else {
+                                LegendItem({ Box(Modifier.size(7.dp).background(ScoreYellow, CircleShape)) }, label("코어 지수", "Core Index"))
+                            }
                             LegendItem({ Box(Modifier.size(7.dp).background(com.digitscore.app.ui.theme.ChartScreen, DigitsShape.bar)) }, label("화면 시간", "Screen time"))
                             LegendItem({ Box(Modifier.size(7.dp).background(com.digitscore.app.ui.theme.ChartManaged, DigitsShape.bar)) }, label("관리 앱", "Managed apps"))
                             LegendItem({ Box(Modifier.size(7.dp).background(com.digitscore.app.ui.theme.ChartUnlock, CircleShape)) }, label("잠금 해제", "Unlocks"))
-                            LegendItem({ Box(Modifier.width(9.dp).height(2.dp).background(com.digitscore.app.ui.theme.BenchmarkChartStyle.goalColor)) }, label("목표 지수", "Goal index"))
-                            com.digitscore.app.ui.components.rememberBenchmarkTable()?.let { table ->
+                            if (!dailyLine) LegendItem({ Box(Modifier.width(9.dp).height(2.dp).background(com.digitscore.app.ui.theme.BenchmarkChartStyle.goalColor)) }, label("목표 지수", "Goal index"))
+                            com.digitscore.app.ui.components.rememberBenchmarkTable()?.takeIf { !dailyLine }?.let { table ->
                                 LegendItem({ Box(Modifier.width(9.dp).height(2.dp).background(com.digitscore.app.ui.theme.BenchmarkChartStyle.averageColor)) },
                                     if (table.isEstimate) label("추정 평균", "Estimated avg") else label("다른 사용자 평균", "Other users avg"))
                                 LegendItem({ Box(Modifier.width(9.dp).height(7.dp).background(com.digitscore.app.ui.theme.BenchmarkChartStyle.bandColor.copy(alpha = 0.4f))) },
@@ -982,6 +990,9 @@ private fun ExplorerChart(
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val muted = MaterialTheme.colorScheme.outline
+    val indexColor = primary
+    val cardColor = MaterialTheme.colorScheme.background
+    val onIndexColor = MaterialTheme.colorScheme.onPrimary
     // 기준 점선: 오늘 정한 지수 방어선 (목표가 없으면 기본 방어선)
     val chartContext = LocalContext.current
     val baseline = remember { (com.digitscore.app.data.DailyGoalStore.getGoal(chartContext)?.scoreTarget ?: 70).toDouble() }
@@ -994,6 +1005,8 @@ private fun ExplorerChart(
     val lowTextArgb = ScoreRedText.toArgb()
     val foreground = MaterialTheme.colorScheme.onSurface
     val isHourly = buckets.firstOrNull()?.let { it.end - it.start <= STAT_HOUR } ?: false
+    // 기준선(목표·다른 사용자)은 시간 흐름 그래프에만 그립니다. 일별·요일별은 내 점수 흐름만 보여 줍니다.
+    val showReferences = !isWeekday && (line || isHourly)
     val values = buckets.mapNotNull { it.score }.flatMap { listOf(it.low, it.high) } + samples.map { it.exactScore }
     val rawMin = values.minOrNull() ?: 60.0
     val rawMax = values.maxOrNull() ?: 80.0
@@ -1081,15 +1094,46 @@ private fun ExplorerChart(
                         drawLine(muted.copy(alpha = 0.12f), Offset(0f, y(it)), Offset(size.width, y(it)), 1.dp.toPx())
                     }
 
+                    // 일별·요일별: 하루를 마칠 때의 지수를 굵은 선으로, 그날 최저~최고를 옅은 띠로 그립니다.
+                    fun drawDailyRange(slotW: Float) {
+                        fun mid(i: Int) = i * slotW + slotW / 2f
+                        val segments = dailySegments(buckets.map { it.score?.model })
+                        segments.forEach { days ->
+                            val scores = days.map { i -> mid(i) to buckets[i].score!! }
+                            if (scores.size == 1) {
+                                val (mx, s) = scores.first()
+                                drawLine(indexColor.copy(alpha = 0.16f), Offset(mx, y(s.high)), Offset(mx, y(s.low)), 6.dp.toPx(), StrokeCap.Round)
+                                drawCircle(indexColor, 2.5.dp.toPx(), Offset(mx, y(s.last)))
+                            } else {
+                                val band = Path().apply {
+                                    scores.forEachIndexed { i, (mx, s) -> if (i == 0) moveTo(mx, y(s.high)) else lineTo(mx, y(s.high)) }
+                                    scores.asReversed().forEach { (mx, s) -> lineTo(mx, y(s.low)) }
+                                    close()
+                                }
+                                drawPath(band, indexColor.copy(alpha = 0.16f))
+                                val trend = Path().apply {
+                                    scores.forEachIndexed { i, (mx, s) -> if (i == 0) moveTo(mx, y(s.last)) else lineTo(mx, y(s.last)) }
+                                }
+                                drawPath(trend, indexColor, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                            }
+                        }
+                        // 가장 최근 점: 지금 어디에 있는지 바로 보이게
+                        if (!isWeekday) segments.lastOrNull()?.last?.let { i ->
+                            val at = Offset(mid(i), y(buckets[i].score!!.last))
+                            drawCircle(cardColor, 6.5.dp.toPx(), at)
+                            drawCircle(indexColor, 4.5.dp.toPx(), at)
+                        }
+                    }
+
                     // 보통 범위(평균 ± 1 표준편차) 띠와 평균 점선: 홈 그래프와 같은 표기(BenchmarkChartStyle)
-                    othersStat?.let { stat ->
+                    othersStat?.takeIf { showReferences }?.let { stat ->
                         val top = (stat.mean + stat.sd).coerceAtMost(high)
                         val bottom = (stat.mean - stat.sd).coerceAtLeast(low)
                         if (top > bottom) {
                             drawRect(com.digitscore.app.ui.theme.BenchmarkChartStyle.bandColor, Offset(0f, y(top)), Size(size.width, y(bottom) - y(top)))
                         }
                     }
-                    if (othersAverage != null && othersAverage in low..high) {
+                    if (showReferences && othersAverage != null && othersAverage in low..high) {
                         val yAvg = y(othersAverage)
                         drawLine(
                             color = com.digitscore.app.ui.theme.BenchmarkChartStyle.averageColor,
@@ -1101,7 +1145,7 @@ private fun ExplorerChart(
                     }
 
                     // 목표 지수 (호박색 짧은 점선)
-                    if (baseline in low..high) {
+                    if (showReferences && baseline in low..high) {
                         val yGoal = y(baseline)
                         drawLine(
                             color = com.digitscore.app.ui.theme.BenchmarkChartStyle.goalColor,
@@ -1130,56 +1174,9 @@ private fun ExplorerChart(
                     }
 
                     if (isWeekday) {
-                        // 요일별(월~일 7개 슬롯) 캔들 및 코어 지수선 차트
+                        // 요일별(월~일 7개 슬롯): 굵은 지수선 + 옅은 최저~최고 띠
                         val slotW = size.width / 7f
-                        val candleW = maxOf(4.dp.toPx(), slotW * 0.45f)
-
-                        // 1. 캔들 그리기
-                        buckets.forEachIndexed { i, b ->
-                            b.score?.let { s ->
-                                val mid = i * slotW + slotW / 2f
-                                val yOpen = y(s.first)
-                                val yClose = y(s.last)
-                                val yHigh = y(s.high)
-                                val yLow = y(s.low)
-                                val isUp = s.last >= s.first
-                                val candleColor = if (isUp) ScoreGreen else ScoreRed
-
-                                drawLine(candleColor, Offset(mid, yHigh), Offset(mid, yLow), 1.3.dp.toPx())
-                                val bodyTop = minOf(yOpen, yClose)
-                                val bodyH = maxOf(2.dp.toPx(), abs(yClose - yOpen))
-                                drawRect(candleColor, Offset(mid - candleW / 2f, bodyTop), Size(candleW, bodyH))
-                            }
-                        }
-
-                        // 2. 요일별 코어 지수선 (노란색)
-                        val coreIndexPath = Path()
-                        var coreIndexStarted = false
-                        var lastCoreIndex = -2
-                        buckets.forEachIndexed { i, b ->
-                            b.score?.let { s ->
-                                val mid = i * slotW + slotW / 2f
-                                val my = y(s.last)
-                                // 점수가 없는 날을 건너뛰면 선을 끊습니다.
-                                if (!coreIndexStarted || i - lastCoreIndex > 1) {
-                                    coreIndexPath.moveTo(mid, my)
-                                    coreIndexStarted = true
-                                } else {
-                                    coreIndexPath.lineTo(mid, my)
-                                }
-                                lastCoreIndex = i
-                            }
-                        }
-                        if (coreIndexStarted) {
-                            drawPath(coreIndexPath, ScoreYellow, style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round))
-                            buckets.forEachIndexed { i, b ->
-                                b.score?.let { s ->
-                                    val mid = i * slotW + slotW / 2f
-                                    val my = y(s.last)
-                                    drawCircle(ScoreYellow, 2.5.dp.toPx(), Offset(mid, my))
-                                }
-                            }
-                        }
+                        drawDailyRange(slotW)
 
                         // 최고 / 최저 요일 라벨
                         val validScores = buckets.filter { (it.score?.last ?: 0.0) > 0.0 }
@@ -1196,13 +1193,13 @@ private fun ExplorerChart(
                             val idx = buckets.indexOf(maxB)
                             val mid = idx * slotW + slotW / 2f
                             val text = label("최고 ${points(s.last)}", "High ${points(s.last)}")
-                            drawContext.canvas.nativeCanvas.drawText(text, chartLabelX(mid, text, paintGreen, size.width, 4.dp.toPx()), y(s.high) - 8.dp.toPx(), paintGreen)
+                            drawContext.canvas.nativeCanvas.drawText(text, chartLabelX(mid, text, paintGreen, size.width, 4.dp.toPx()), y(s.last) - 10.dp.toPx(), paintGreen)
                         }
                         minB?.score?.let { s ->
                             val idx = buckets.indexOf(minB)
                             val mid = idx * slotW + slotW / 2f
                             val text = label("최저 ${points(s.last)}", "Low ${points(s.last)}")
-                            drawContext.canvas.nativeCanvas.drawText(text, chartLabelX(mid, text, paintRed, size.width, 4.dp.toPx()), y(s.low) + 16.dp.toPx(), paintRed)
+                            drawContext.canvas.nativeCanvas.drawText(text, chartLabelX(mid, text, paintRed, size.width, 4.dp.toPx()), y(s.last) + 18.dp.toPx(), paintRed)
                         }
                     } else if (line) {
                         // 1. 1일 24시간 실시간 라인 차트 (토스 첨부2 스타일)
@@ -1265,47 +1262,9 @@ private fun ExplorerChart(
                             drawLine(brush = lineBrush, Offset(x(a.first), y(a.second)), Offset(x(b.first), y(b.second)), 2.4.dp.toPx(), StrokeCap.Round)
                         }
                     } else {
-                        // 2. 4주 28일 일봉 캔들스틱 차트 (토스 첨부1 스타일)
+                        // 2. 4주 28일: 굵은 지수선 + 옅은 최저~최고 띠
                         val slotW = size.width / buckets.size.coerceAtLeast(1)
-                        val candleW = maxOf(3.dp.toPx(), slotW * 0.55f)
-
-                        buckets.forEachIndexed { i, b ->
-                            b.score?.let { s ->
-                                val mid = i * slotW + slotW / 2f
-                                val yOpen = y(s.first)
-                                val yClose = y(s.last)
-                                val yHigh = y(s.high)
-                                val yLow = y(s.low)
-                                val isUp = s.last >= s.first
-                                val candleColor = if (isUp) ScoreGreen else ScoreRed
-
-                                drawLine(candleColor, Offset(mid, yHigh), Offset(mid, yLow), 1.3.dp.toPx())
-                                val bodyTop = minOf(yOpen, yClose)
-                                val bodyH = maxOf(2.dp.toPx(), abs(yClose - yOpen))
-                                drawRect(candleColor, Offset(mid - candleW / 2f, bodyTop), Size(candleW, bodyH))
-                            }
-                        }
-
-                        val coreIndexPath = Path()
-                        var coreIndexStarted = false
-                        var lastCoreIndex = -2
-                        buckets.forEachIndexed { i, b ->
-                            b.score?.let { s ->
-                                val mid = i * slotW + slotW / 2f
-                                val my = y(s.last)
-                                // 점수가 없는 날을 건너뛰면 선을 끊습니다.
-                                if (!coreIndexStarted || i - lastCoreIndex > 1) {
-                                    coreIndexPath.moveTo(mid, my)
-                                    coreIndexStarted = true
-                                } else {
-                                    coreIndexPath.lineTo(mid, my)
-                                }
-                                lastCoreIndex = i
-                            }
-                        }
-                        if (coreIndexStarted) {
-                            drawPath(coreIndexPath, ScoreYellow, style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round))
-                        }
+                        drawDailyRange(slotW)
 
                         val maxBucket = buckets.maxByOrNull { it.score?.high ?: 0.0 }
                         val minBucket = buckets.minByOrNull { it.score?.low ?: 100.0 }
@@ -1383,7 +1342,7 @@ private fun ExplorerChart(
                             color = android.graphics.Color.parseColor("#26A69A")
                             textSize = DigitsTextSize.micro.toPx()
                         }
-                        drawContext.canvas.nativeCanvas.drawText("4주 평균 ${minutes(avgUsage)}", 4.dp.toPx(), avgUsageY - 3.dp.toPx(), avgUsagePaint)
+                        drawContext.canvas.nativeCanvas.drawText(label("4주 평균 ${minutes(avgUsage)}", "4-week avg ${minutes(avgUsage)}"), 4.dp.toPx(), avgUsageY - 3.dp.toPx(), avgUsagePaint)
                     }
 
                     // 일별 잠금 해제 횟수 꺾은선 + 점 그래프 (하늘색/Cyan)
@@ -1483,8 +1442,8 @@ private fun ExplorerChart(
 
                 // Y축 눈금 (상, 중, 하): 방어선 라벨·현재 값 배지와 겹치는 눈금은 숨깁니다
                 val reservedYs = buildList {
-                    if (baseline in low..high) add(y(baseline))
-                    buckets.lastOrNull()?.score?.last?.let { add(y(it)) }
+                    if (showReferences && baseline in low..high) add(y(baseline))
+                    if (!isWeekday) buckets.lastOrNull()?.score?.last?.let { add(y(it)) }
                 }
                 listOf(high, (low + high) / 2, low).forEach { valScore ->
                     val ty = y(valScore)
@@ -1494,7 +1453,7 @@ private fun ExplorerChart(
                 }
 
                 // 지수 방어선 기준 라벨
-                if (baseline in low..high) {
+                if (showReferences && baseline in low..high) {
                     val y75 = y(baseline)
                     val targetPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                         color = muted.toArgb()
@@ -1505,11 +1464,12 @@ private fun ExplorerChart(
                 }
 
                 // 토스 첨부1 우측 현재 가격 박스 배지
+                // 요일별의 마지막 칸(일요일)은 지금 값이 아니므로 표시하지 않습니다.
                 val lastScore = buckets.lastOrNull()?.score?.last
-                if (lastScore != null) {
+                if (lastScore != null && !isWeekday) {
                     val lastY = y(lastScore)
                     val isUp = lastScore >= (buckets.lastOrNull()?.score?.first ?: lastScore)
-                    val badgeColor = if (isUp) ScoreGreen else ScoreRed
+                    val badgeColor = if (!showReferences) indexColor else if (isUp) ScoreGreen else ScoreRed
                     drawRoundRect(
                         color = badgeColor,
                         topLeft = Offset(2.dp.toPx(), lastY - 8.dp.toPx()),
@@ -1517,7 +1477,7 @@ private fun ExplorerChart(
                         cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())
                     )
                     val badgePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                        color = android.graphics.Color.WHITE
+                        color = if (!showReferences) onIndexColor.toArgb() else android.graphics.Color.WHITE
                         textSize = DigitsTextSize.tiny.toPx()
                         isFakeBoldText = true
                     }

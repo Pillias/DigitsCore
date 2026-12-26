@@ -148,7 +148,7 @@ fun MorningBriefingDialog(
                 ) {
                     Column {
                         Text(
-                            text = if (english) "MORNING BRIEFING" else "모닝 브리핑",
+                            text = if (english) "GOOD MORNING" else "아침 요약",
                             fontWeight = FontWeight.Bold,
                             fontSize = DigitsTextSize.caption,
                             color = MaterialTheme.colorScheme.primary,
@@ -156,7 +156,7 @@ fun MorningBriefingDialog(
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = if (english) "Yesterday Feedback & Today's Mission" else "어제 피드백 & 오늘의 미션",
+                            text = if (english) "Yesterday and today's goals" else "어제 결과와 오늘의 목표",
                             fontSize = DigitsTextSize.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -181,7 +181,7 @@ fun MorningBriefingDialog(
                                 )
                             }
                             Text(
-                                text = if (rewardState.currentStreak > 0) (if (english) "${rewardState.currentStreak}-Day Streak" else "${rewardState.currentStreak}일 연속 달성")
+                                text = if (rewardState.currentStreak > 0) (if (english) "${rewardState.currentStreak}-Day Streak" else "${rewardState.currentStreak}일 연속")
                                 else (if (english) "Today's Start" else "오늘의 시작"),
                                 fontSize = DigitsTextSize.caption,
                                 fontWeight = FontWeight.Bold,
@@ -226,8 +226,8 @@ fun MorningBriefingDialog(
                                     )
                                 }
                                 Text(
-                                    text = if (rewardState.currentStreak > 0) (if (english) "${rewardState.currentStreak}-Day Streak Active" else "${rewardState.currentStreak}일 연속 방어 중")
-                                    else (if (english) "New Streak Starting" else "연속 달성 새로 시작"),
+                                    text = if (rewardState.currentStreak > 0) (if (english) "${rewardState.currentStreak}-Day Streak Active" else "${rewardState.currentStreak}일 연속")
+                                    else (if (english) "New Streak Starting" else "오늘부터 새로 시작"),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     fontSize = DigitsTextSize.label,
@@ -291,10 +291,10 @@ fun MorningBriefingDialog(
                                     .any { it.date == yesterdayGoalResult.dateString && it.shieldUsed }
                             }
                             val bannerMessage = when {
-                                shieldUsed -> if (english) "A shield kept your streak. Back on track today." else "보호권 1장으로 연속 기록을 지켰습니다. 오늘 다시 이어가요."
-                                yesterdayGoalResult.isPerfectDay -> if (english) "All 3 goals met." else "목표 3개를 모두 달성했습니다."
-                                yesterdayGoalResult.isStreakMaintained -> if (english) "${yesterdayGoalResult.achievedCount} Goals Cleared! Shield streak maintained." else "${yesterdayGoalResult.achievedCount}개 달성! 훌륭하게 방어했습니다 (연속 달성 유지)"
-                                else -> if (english) "Good effort yesterday! Ready to recover today?" else "아쉽지만 좋은 시도였습니다. 오늘 다시 회복해볼까요?"
+                                shieldUsed -> if (english) "A shield kept your streak. Back on track today." else "보호권 1장으로 연속 기록을 지켰어요. 오늘 다시 이어가요."
+                                yesterdayGoalResult.isPerfectDay -> if (english) "All 3 goals met." else "목표 3개를 모두 달성했어요."
+                                yesterdayGoalResult.isStreakMaintained -> if (english) "${yesterdayGoalResult.achievedCount} goals met. Your streak goes on." else "${yesterdayGoalResult.achievedCount}개를 지켜 연속 기록이 이어져요"
+                                else -> if (english) "Not quite yesterday. Try again today." else "어제는 조금 아쉬웠어요. 오늘 다시 해 봐요."
                             }
 
                             Text(
@@ -338,8 +338,8 @@ fun MorningBriefingDialog(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                          Text(
-                                            text = if (yesterdayGoalResult.isScoreAchieved) (if (english) "Achieved" else "방어 성공")
-                                            else (if (english) "Below !" else "목표 미달 !"),
+                                            text = if (yesterdayGoalResult.isScoreAchieved) (if (english) "Achieved" else "달성")
+                                            else (if (english) "Missed" else "못 지킴"),
                                             fontSize = DigitsTextSize.micro,
                                             fontWeight = FontWeight.Bold,
                                             color = if (yesterdayGoalResult.isScoreAchieved) ScoreGreenText else ScoreOrangeText,
@@ -385,7 +385,7 @@ fun MorningBriefingDialog(
                                         } else if (appDiff >= 0) {
                                             if (english) "Saved -${appDiff}min" else "-${appDiff}min 절감"
                                         } else {
-                                            if (english) "+${-appDiff}min !" else "+${-appDiff}min 초과 !"
+                                            if (english) "+${-appDiff}min over" else "+${-appDiff}min 초과"
                                         }
                                         Text(
                                             text = appStatusText,
@@ -429,9 +429,9 @@ fun MorningBriefingDialog(
                                         )
                                         val unlockDiff = yesterdayGoalResult.unlockLimitTarget - yesterdayGoalResult.finalUnlockCount
                                         val unlockStatusText = if (unlockDiff >= 0) {
-                                            if (english) "Achieved" else "절제 성공"
+                                            if (english) "Achieved" else "달성"
                                         } else {
-                                            if (english) "+${-unlockDiff}${com.digitscore.app.i18n.countUnit()} !" else "+${-unlockDiff}회 초과 !"
+                                            if (english) "+${-unlockDiff}${com.digitscore.app.i18n.countUnit()} over" else "+${-unlockDiff}회 초과"
                                         }
                                         Text(
                                             text = unlockStatusText,
@@ -460,7 +460,7 @@ fun MorningBriefingDialog(
                                     color = MaterialTheme.colorScheme.outline
                                 )
                                 Text(
-                                    text = if (english) "Ready to challenge your first daily mission today!" else "오늘 첫 시스템 미션을 수락하고 연속 달성을 시작해보세요!",
+                                    text = if (english) "Meet today's 3 goals to start your streak." else "오늘 목표 3가지를 지키면 연속 기록이 시작돼요.",
                                     fontSize = DigitsTextSize.caption,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.primary
@@ -738,9 +738,9 @@ fun MorningBriefingDialog(
                     ) {
                         Text(
                             text = if (english) {
-                                if (!userInteracted && autoCloseSeconds > 0) "Start Mission (Auto in ${autoCloseSeconds}s)" else "Start Today's Mission"
+                                if (!userInteracted && autoCloseSeconds > 0) "Start today (closes in ${autoCloseSeconds}s)" else "Start today"
                             } else {
-                                if (!userInteracted && autoCloseSeconds > 0) "오늘 미션 시작 (${autoCloseSeconds}초 후 자동 닫힘)" else "오늘 미션 시작"
+                                if (!userInteracted && autoCloseSeconds > 0) "오늘 시작하기 (${autoCloseSeconds}초 뒤 닫힘)" else "오늘 시작하기"
                             },
                             fontWeight = FontWeight.Bold,
                             fontSize = DigitsTextSize.body

@@ -4,7 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -13,8 +16,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.digitscore.app.data.benchmark.BenchmarkStore
 import com.digitscore.app.data.benchmark.BenchmarkSync
 import com.digitscore.app.data.inbox.InboxStore
@@ -23,6 +34,8 @@ import com.digitscore.app.i18n.AppLocale
 import com.digitscore.app.notification.EdgeLightingOverlayManager
 import com.digitscore.app.service.BenchmarkJobService
 import com.digitscore.app.ui.settings.BenchmarkJoinDialog
+import com.digitscore.app.ui.theme.DigitsTextSize
+import com.digitscore.app.ui.theme.ScoreGreen
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -165,49 +178,26 @@ fun FeatureInviteNotice(enabled: Boolean) {
     val current = invite
     if (current != null && enabled) {
         when (current) {
-            FeatureInvitePlan.Invite.SIGNAL_LIGHT -> AlertDialog(
-                onDismissRequest = { record(current, accepted = false) },
-                title = {
-                    Text(
-                        if (english) "Turn on the screen traffic light?" else "화면 신호등을 켤까요?",
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                text = {
-                    Text(
-                        if (english) "When you keep using a managed app, the edge of the screen lights up so you notice. " +
-                            "On the next screen, allow 'Display over other apps' for DigitsCore."
-                        else "관리 앱을 오래 이어 쓰면 화면 가장자리에 불이 들어와 알려 줍니다. " +
-                            "다음 화면에서 DigitsCore의 '다른 앱 위에 표시'를 허용해 주세요."
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        record(current, accepted = true)
-                        EdgeLightingOverlayManager.setEnabled(context, true)
-                        openOverlaySettings(context)
-                    }) { Text(if (english) "Turn on" else "켜기", fontWeight = FontWeight.Bold) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { record(current, accepted = false) }) { Text(if (english) "Later" else "나중에") }
+            FeatureInvitePlan.Invite.SIGNAL_LIGHT -> SignalLightInviteDialog(
+                english = english,
+                onLater = { record(current, accepted = false) },
+                onOpenSettings = {
+                    record(current, accepted = true)
+                    EdgeLightingOverlayManager.setEnabled(context, true)
+                    openOverlaySettings(context)
                 }
             )
             FeatureInvitePlan.Invite.BENCHMARK -> AlertDialog(
                 onDismissRequest = { record(current, accepted = false) },
                 title = {
                     Text(
-                        if (english) "Compare with other users?" else "다른 사용자 평균과 비교해 볼까요?",
+                        if (english) "Compare your score with other people" else "다른 사용자들과 점수를 비교해 볼 수 있어요",
                         fontWeight = FontWeight.Bold
                     )
                 },
                 text = {
                     Text(
-                        if (english) "See how your index compares with the average of other users. " +
-                            "Recent days are sent right away so you can compare soon, with no app names or account. " +
-                            "You can turn it off anytime in Settings > Data."
-                        else "내 지수가 다른 사용자 평균과 비교해 어디쯤인지 보여 줍니다. " +
-                            "최근 며칠 요약을 바로 보내 곧 비교할 수 있고, 앱 이름이나 계정은 보내지 않습니다. " +
-                            "설정 > 데이터에서 언제든 끌 수 있습니다."
+                        InboxSuggestion.BENCHMARK.body(english)
                     )
                 },
                 confirmButton = {
@@ -234,6 +224,81 @@ fun FeatureInviteNotice(enabled: Boolean) {
                 showJoin = false
             }
         )
+    }
+}
+
+/**
+ * 화면 신호등 권하기. 먼저 무엇이고 왜 좋은지를 그림과 함께 보여 주고,
+ * Android 설정에서 할 일은 [켜 보기]를 누른 뒤에만 보여 줍니다.
+ */
+@Composable
+private fun SignalLightInviteDialog(english: Boolean, onLater: () -> Unit, onOpenSettings: () -> Unit) {
+    var showSteps by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onLater,
+        icon = { EdgeLightPicture() },
+        title = {
+            Text(
+                when {
+                    showSteps -> if (english) "One switch to turn on" else "스위치 하나만 켜면 돼요"
+                    english -> "Know when you've been watching too long"
+                    else -> "너무 오래 보고 있으면 화면 테두리로 알려 드려요"
+                },
+                fontWeight = FontWeight.Bold,
+                fontSize = DigitsTextSize.titleLarge,
+                textAlign = TextAlign.Center
+            )
+        },
+        text = {
+            Text(
+                when {
+                    showSteps -> if (english) "On the next screen, find DigitsCore and allow 'Display over other apps'. You can turn it off anytime in Settings."
+                    else "다음 화면에서 DigitsCore를 찾아 '다른 앱 위에 표시'를 켜 주세요. 언제든 설정에서 끌 수 있어요."
+                    english -> "When you keep watching videos or social media without a break, the screen edge lights up for a moment. It doesn't block the app."
+                    else -> "영상이나 SNS를 쉬지 않고 계속 보면 화면 가장자리에 잠깐 불이 들어와요. 앱을 막지는 않아요."
+                }
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { if (showSteps) onOpenSettings() else showSteps = true }) {
+                Text(
+                    when {
+                        showSteps -> if (english) "Open settings" else "설정 열기"
+                        english -> "Try it"
+                        else -> "켜 보기"
+                    },
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        },
+        dismissButton = { TextButton(onClick = onLater) { Text(if (english) "Later" else "나중에") } }
+    )
+}
+
+/** 테두리에 불이 들어온 휴대폰 그림 */
+@Composable
+private fun EdgeLightPicture() {
+    val body = MaterialTheme.colorScheme.outlineVariant
+    val glow = ScoreGreen
+    Canvas(Modifier.size(width = 54.dp, height = 90.dp)) {
+        val corner = CornerRadius(10.dp.toPx())
+        drawRoundRect(body, cornerRadius = corner)
+        val inset = 4.dp.toPx()
+        drawRoundRect(
+            glow,
+            topLeft = Offset(inset, inset),
+            size = Size(size.width - 2 * inset, size.height - 2 * inset),
+            cornerRadius = CornerRadius(7.dp.toPx()),
+            style = Stroke(width = 5.dp.toPx())
+        )
+        // 보고 있던 영상
+        val play = Path().apply {
+            moveTo(size.width * 0.41f, size.height * 0.42f)
+            lineTo(size.width * 0.63f, size.height * 0.5f)
+            lineTo(size.width * 0.41f, size.height * 0.58f)
+            close()
+        }
+        drawPath(play, glow)
     }
 }
 
