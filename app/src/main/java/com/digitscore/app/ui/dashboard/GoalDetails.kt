@@ -115,10 +115,10 @@ internal fun GoalItemDetailDialog(
     }
     val status = when (kind) {
         GoalKind.SCORE -> if (currentScore >= targetScore) {
-            if (isEn) "Now ${currentScore}P · ${currentScore - targetScore}P above the floor (${targetScore}P)"
+            if (isEn) "Now ${currentScore}P · ${currentScore - targetScore}P above your goal (${targetScore}P)"
             else "지금 ${currentScore}P · 목표(${targetScore}P)보다 ${currentScore - targetScore}P 높음"
         } else {
-            if (isEn) "Now ${currentScore}P · ${targetScore - currentScore}P below the floor (${targetScore}P)"
+            if (isEn) "Now ${currentScore}P · ${targetScore - currentScore}P below your goal (${targetScore}P)"
             else "지금 ${currentScore}P · 목표(${targetScore}P)까지 ${targetScore - currentScore}P 필요"
         }
         GoalKind.APP -> if (appName == null) {

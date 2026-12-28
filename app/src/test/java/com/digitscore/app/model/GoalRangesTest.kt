@@ -54,4 +54,25 @@ class GoalRangesTest {
         assertEquals(65, spec.suggested)
         assertEquals(40, spec.snap(41f))
     }
+
+    @Test
+    fun autoScoreTargetIsAlwaysAboveTheBaseScore() {
+        (0..98).forEach { base ->
+            val target = GoalRanges.autoScoreTarget(base)
+            assertTrue("base $base -> $target", target > base)
+        }
+        // 최고점은 더 올릴 수 없으니 지키는 것이 목표입니다.
+        assertEquals(99, GoalRanges.autoScoreTarget(99))
+    }
+
+    @Test
+    fun autoScoreTargetStaysWithinReach() {
+        assertEquals(50, GoalRanges.autoScoreTarget(30))
+        assertEquals(65, GoalRanges.autoScoreTarget(62))
+        assertEquals(75, GoalRanges.autoScoreTarget(70))
+        assertEquals(80, GoalRanges.autoScoreTarget(75))
+        assertEquals(85, GoalRanges.autoScoreTarget(80))
+        assertEquals(90, GoalRanges.autoScoreTarget(88))
+        assertEquals(93, GoalRanges.autoScoreTarget(92))
+    }
 }

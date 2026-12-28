@@ -30,6 +30,18 @@ data class GoalSliderSpec(
 }
 
 object GoalRanges {
+    /**
+     * 앱이 매일 정하는 목표 지수. 어제의 나보다 나아지는 것이 목표이므로 언제나 [baseScore](어제 하루 마지막 지수)보다 높습니다.
+     * 90P 아래는 닿을 만한 다음 5P 단위, 90P부터는 1P 위입니다. 최고점 99P만 그대로 지키는 것이 목표입니다.
+     */
+    fun autoScoreTarget(baseScore: Int): Int = when {
+        baseScore < 45 -> 50
+        baseScore < 50 -> 55
+        baseScore < 60 -> ((baseScore + 6) / 5) * 5
+        baseScore < 90 -> (baseScore / 5 + 1) * 5
+        else -> (baseScore + 1).coerceAtMost(99)
+    }
+
     private fun roundUp(value: Double, step: Int): Int = (ceil(value / step) * step).toInt()
     private fun round(value: Double, step: Int): Int = ((value / step).roundToInt() * step)
 

@@ -974,17 +974,9 @@ object DailyGoalStore {
         )
         saveYesterdaySummary(context, summary)
 
-        // 1. 지수 방어선 기본값 (현실적으로 도달 가능한 점진적 목표 점수 모드)
-        val baseScore = yesterdayScore.coerceIn(0, 100)
-        val recommendedScoreTarget = when {
-            baseScore < 45 -> 50
-            baseScore < 50 -> 55
-            baseScore < 60 -> ((baseScore + 6) / 5) * 5
-            baseScore < 70 -> ((baseScore + 5) / 5) * 5
-            baseScore < 80 -> 75
-            baseScore < 90 -> 80
-            else -> 85
-        }.coerceIn(40, 90)
+        // 1. 목표 지수: 어제 하루 마지막 지수보다 높게. 어제 기록이 없으면(처음 시작) 지금 지수를 기준으로 합니다.
+        val baseScore = yesterdayScoreEntity?.finalScore ?: ScoreRepository.rollingScoreDetail.value?.finalScore
+        val recommendedScoreTarget = com.digitscore.app.model.GoalRanges.autoScoreTarget(baseScore ?: yesterdayScore)
 
         // 2. 특정 앱 목표 기본값: 어제 사용량 또는 최근 일평균의 75% 수준으로 제안
         val baseAppMins = if (topApp != null) {
@@ -1046,7 +1038,8 @@ object DailyGoalStore {
             )
         }
 
-        saveGoal(context, generatedGoal)
+        // 기준 지수를 아직 모르면 저장하지 않고, 첫 점수를 계산한 뒤 다시 정합니다.
+        if (customTargets != null || baseScore != null) saveGoal(context, generatedGoal)
         return summary to generatedGoal
     }
 }
