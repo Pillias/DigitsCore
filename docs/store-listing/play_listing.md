@@ -54,7 +54,7 @@ DigitsCore: 차단 없는 스크린타임 점수
 이름에는 두 가지 뜻이 있습니다. 디지털 디톡스(Digital detox)의 점수(Score)를 보여 준다는 뜻과, 이것이 숫자(Digits)의 핵심(Core)이라는 뜻입니다.
 
 ■ 코어 지수
-• 최근 24시간의 사용과 휴식으로 계산하며, 자정에 초기화되지 않고 이어집니다.
+• 어제 점수에서 이어지는 하나의 점수입니다. 자정이나 24시간마다 다시 시작하지 않습니다.
 • 관리할 앱을 오래 이어 쓰면 내려가고, 화면을 끄고 쉬면 다시 올라갑니다.
 • 점수가 움직인 이유와 쉬면 언제 회복되는지 알려 줍니다.
 
@@ -135,7 +135,7 @@ Many apps show detailed phone-usage numbers. But too much detail can get in the 
 The name carries two meanings: the Score of a digital detox, and the Core of your Digits.
 
 ■ Core Index
-• Based on the last 24 hours of use and rest. It never resets at midnight.
+• One running score that carries over from day to day. It never restarts at midnight or after 24 hours.
 • It drops during long stretches in apps you want to manage, and rises again when the screen is off.
 • It tells you why it moved and when a rest will bring it back.
 

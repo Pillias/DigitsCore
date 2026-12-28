@@ -281,8 +281,6 @@ object UiTranslator {
         "화면을 내려놓은 뒤 회복이 진행 중이에요." to "The index is recovering while the screen is down.",
         "최근 사용 흐름은 안정적이에요." to "Your recent usage pattern is steady.",
         "직전 기록과 같은 점수지만 사용 흐름은 계속 갱신돼요." to "The score is unchanged, but the usage pattern keeps updating.",
-        "3시간 안의 뚜렷한 회복보다 최근 24시간 누적 사용을 먼저 줄이는 편이 좋아요." to
-            "Reducing the rolling 24-hour load will help more than expecting a clear recovery within three hours.",
         "기록이 쌓이면 자신의 지난 사용 흐름과 비교해요." to "Once enough history is recorded, this compares against your own past pattern.",
         "지금의 흐름을 유지하고 다음 확인을 의식적으로 선택해보세요." to "Keep this pattern and choose the next check intentionally.",
         "지금 한 번, 10분 동안 화면을 내려놓아 보세요." to "Put the screen down for ten minutes now.",
@@ -324,15 +322,8 @@ object UiTranslator {
             "Range bars show each day's opening, last, low, and high Core Index; the lower bars show screen use for every recorded day.",
         "날짜를 누르면 하루 중 5분 단위 변화를 확인할 수 있어요." to
             "Tap a date to inspect its five-minute changes.",
-        "최근 24시간 코어 지수" to "Core Index · Last 24 Hours",
-        "현재 코어 지수 · 24H" to "Current Core Index · 24H",
         "현재 코어 지수 · 4W" to "Current Core Index · 4W",
-        "24시간 내 첫 기록 대비" to "vs first reading in 24H",
         "표본 준비 중" to "Preparing Samples",
-        "최근 24시간 코어 지수 표본을 준비하고 있어요." to
-            "Preparing Core Index samples for the last 24 hours.",
-        "이 기기에서 저장된 최근 24시간 코어 지수 표본이 아직 없어요." to
-            "No Core Index samples from the last 24 hours are stored on this device yet.",
         "24시간 사용과 잠금 해제" to "24-Hour Usage & Unlocks",
         "현재 시각 직전 24시간의 전면 앱 사용과 잠금 해제 흐름이에요." to
             "Foreground app usage and unlock activity during the 24 hours immediately before viewing.",
@@ -382,10 +373,6 @@ object UiTranslator {
             "Recent seven-day change is compared within the four-week trend.",
         "일별 코어 지수 추세" to "Daily Core Index Trend",
         "점수 모드" to "Core Index Preset",
-        "최근 24시간 사용 흐름에서 중요하게 볼 항목을 선택해요." to
-            "Choose what the rolling 24-hour Core Index should emphasize.",
-        "점수 모드 변경 즉시 최근 24시간 기록을 새 기준으로 다시 계산해요." to
-            "Changing the preset immediately recalculates the last 24 hours with the new profile.",
         "큰 테두리는 점수 모드가 바뀐 날이에요." to
             "A large ring marks the day when the preset changed.",
         "점수 모드 변경:" to "Preset changes:",
@@ -438,8 +425,6 @@ object UiTranslator {
         "아직 비교할 기록이 없어요." to "There is not enough data to compare yet.",
         "OS 이벤트의 단순 비교이며 알림이 잠금 해제의 직접 원인이라는 뜻은 아니에요." to "This is a simple event comparison and does not imply notifications caused the unlocks.",
         "스마트폰을 무의식적으로 켜는 습관을 줄이면 집중력을 대폭 향상시킬 수 있어요." to "Reducing unconscious phone checks can help protect your focus.",
-        "최근 24시간 잠금 해제 횟수는 코어 지수의 사용 부하에 완만하게 반영돼요." to
-            "Unlocks over the last 24 hours contribute gently to the Core Index load.",
         "일일 기준치를 초과하여" to "Above the daily target:",
         "점 감점 적용 중이에요." to "points currently applied.",
         "현재 기준치 이내로 안전하게 유지하고 있어요." to "Currently within the target.",
@@ -693,8 +678,6 @@ object UiTranslator {
             "Share of usage time with a managed app in the foreground or concurrently visible.",
         "4주 차트에서 날짜별 화면 시간, 관리 앱 시간과 잠금 해제 횟수를 함께 비교해요." to
             "The four-week chart compares daily screen time, managed-app time, and unlocks.",
-        "현재 지수는 최근 24시간 사용 흐름으로 계산하며, 4주 차트는 날짜별 변화를 보여줘요." to
-            "The current Index reflects the last 24 hours; the four-week chart shows its daily trend.",
         "기록이 없는 날짜는 평균에 포함하지 않아요." to
             "Days without a record are excluded from the average.",
         "기준선은 설정에서 변경할 수 있어요." to "You can change the target in Settings.",

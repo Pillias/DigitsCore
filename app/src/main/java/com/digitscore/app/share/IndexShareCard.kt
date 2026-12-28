@@ -47,6 +47,10 @@ object IndexShareCard {
         }
     }
 
+    /** 지수는 24시간 창이 아니라 이어지는 점수이므로 날짜만 붙입니다. */
+    internal fun subtitle(dateText: String, isEn: Boolean): String =
+        if (isEn) "Core Index · $dateText" else "코어 지수 · $dateText"
+
     fun render(context: Context, c: Content): Bitmap {
         val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
@@ -61,7 +65,7 @@ object IndexShareCard {
 
         // 상단: 앱 이름과 기준
         canvas.drawText("DigitsCore", cx, 132f, text(56f, TEXT_MAIN, bold))
-        val sub = if (c.isEn) "Core Index · last 24 hours · ${c.dateText}" else "코어 지수 · 최근 24시간 · ${c.dateText}"
+        val sub = subtitle(c.dateText, c.isEn)
         canvas.drawText(sub, cx, 188f, text(32f, TEXT_SUB))
 
         // 가운데: 홈 첫 화면과 같은 전원 버튼 게이지, 지수와 단계는 링 안쪽(가운데 막대 아래)에
