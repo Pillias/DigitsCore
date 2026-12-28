@@ -14,7 +14,7 @@ class UsageHistoryImporterTest {
             endDateString = null,
             totalDaysChecked = 7
         )
-        assertEquals("불러올 수 있는 지난 기록이 없습니다.", emptyResult.message(isEn = false))
+        assertEquals("불러올 수 있는 지난 기록이 없어요.", emptyResult.message(isEn = false))
         assertEquals("No past records found to import.", emptyResult.message(isEn = true))
 
         val successResult = UsageHistoryImporter.ImportResult(
@@ -23,7 +23,7 @@ class UsageHistoryImporterTest {
             endDateString = "2026-10-24",
             totalDaysChecked = 7
         )
-        assertEquals("2026-10-18~2026-10-24 기록 7일을 불러왔습니다.", successResult.message(isEn = false))
+        assertEquals("2026-10-18~2026-10-24 기록 7일을 불러왔어요.", successResult.message(isEn = false))
         assertEquals("Imported 7 days (2026-10-18 to 2026-10-24).", successResult.message(isEn = true))
     }
 }

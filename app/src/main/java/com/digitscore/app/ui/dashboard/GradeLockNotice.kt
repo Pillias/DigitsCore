@@ -63,14 +63,14 @@ fun GradeLockNotice(enabled: Boolean, onOpenAppSettings: () -> Unit) {
         onDismissRequest = { close() },
         title = {
             Text(
-                if (english) "App grades are now the same for everyone" else "앱 등급이 모두 같은 기준이 됐습니다",
+                if (english) "App grades are now the same for everyone" else "앱 등급이 모두 같은 기준이 됐어요",
                 fontWeight = FontWeight.Bold
             )
         },
         text = {
             Text(
                 if (english) "Grades you changed now use the default grade. Past records stay as they are."
-                else "직접 바꾼 등급은 오늘부터 기본 등급으로 계산됩니다. 지난 기록은 그대로입니다."
+                else "직접 바꾼 등급은 오늘부터 기본 등급으로 계산돼요. 지난 기록은 그대로예요."
             )
         },
         confirmButton = {

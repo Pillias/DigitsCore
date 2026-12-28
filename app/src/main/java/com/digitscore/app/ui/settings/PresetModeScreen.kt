@@ -143,7 +143,7 @@ private fun InputStream.readBytesWithLimit(maxBytes: Int = MAX_IMPORT_BYTES): By
         val read = read(buffer)
         if (read < 0) break
         total += read
-        require(total <= maxBytes) { "백업 파일은 64MB 이하여야 합니다." }
+        require(total <= maxBytes) { "백업 파일은 64MB 이하여야 해요." }
         output.write(buffer, 0, read)
     }
     return output.toByteArray()
@@ -333,8 +333,8 @@ fun PresetModeScreen(
                                 Toast.makeText(
                                     context,
                                     UiTranslator.translate(
-                                        if (success) "이전 평문 백업을 복원했습니다. 새 백업은 암호화됩니다."
-                                        else "백업 파일 형식이 올바르지 않습니다."
+                                        if (success) "이전 평문 백업을 복원했어요. 새 백업은 암호화돼요."
+                                        else "백업 파일 형식이 올바르지 않아요."
                                     ),
                                     Toast.LENGTH_LONG
                                 ).show()
@@ -343,7 +343,7 @@ fun PresetModeScreen(
                     }
                 } catch (e: Exception) {
                     launch(Dispatchers.Main) {
-                        Toast.makeText(context, UiTranslator.translate("복원 중 오류가 발생했습니다: ${e.message}"), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, UiTranslator.translate("복원 중 오류가 발생했어요: ${e.message}"), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -432,7 +432,7 @@ fun PresetModeScreen(
             if (selectedCategoryTab == 0) item {
                 // 다른 탭과 첫 줄을 맞추기 위한 제목
                 SectionHeading(
-                    title = if (isEn) "Display & tracking" else "화면과 추적"
+                    title = if (isEn) "Display & recording" else "화면과 기록"
                 )
             }
 
@@ -651,7 +651,7 @@ fun PresetModeScreen(
                                 )
                                 Text(
                                     if (isEn) "Up to once a day, while the screen is off. Some launchers may drop the home-screen shortcut."
-                                    else "화면이 꺼졌을 때 하루 한 번까지 바꿉니다. 일부 런처는 바로가기가 지워질 수 있습니다.",
+                                    else "화면이 꺼졌을 때 하루 한 번까지 바꿔요. 일부 런처는 바로가기가 지워질 수 있어요.",
                                     fontSize = DigitsTextSize.label,
                                     color = MaterialTheme.colorScheme.outline,
                                     modifier = Modifier.padding(top = 3.dp)
@@ -785,7 +785,7 @@ fun PresetModeScreen(
 
             if (selectedCategoryTab == 2) item {
                 SectionHeading(
-                    title = if (isEn) "Traffic Light & Rapid Alerts" else "화면 신호등 및 사용 흐름 알림"
+                    title = if (isEn) "Screen light & use alerts" else "화면 신호등과 사용 알림"
                 )
             }
 
@@ -812,7 +812,7 @@ fun PresetModeScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
-                                        text = if (isEn) "Traffic Light Edge Alert" else "화면 신호등 알림",
+                                        text = if (isEn) "Screen traffic light" else "화면 신호등",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = DigitsTextSize.bodyLarge
                                     )
@@ -833,7 +833,7 @@ fun PresetModeScreen(
                                 }
                                 Text(
                                     text = if (isEn) "Lights the screen edge when you've used it too long in a row."
-                                    else "오래 이어 쓰면 화면 가장자리에 불이 들어옵니다.",
+                                    else "오래 이어 쓰면 화면 가장자리에 불이 들어와요.",
                                     fontSize = DigitsTextSize.label,
                                     lineHeight = 17.sp,
                                     color = MaterialTheme.colorScheme.outline
@@ -1004,7 +1004,7 @@ fun PresetModeScreen(
                                     }
                                     Text(
                                         text = if (isEn) "Repeats every half-interval while you keep using. The edge gets wider and pulses once more each time, up to the third."
-                                               else "계속 쓰면 절반 간격으로 다시 알려 줍니다. 세 번째까지 테두리가 넓어지고 한 번씩 더 깜빡입니다.",
+                                               else "계속 쓰면 절반 간격으로 다시 알려 줘요. 세 번째까지 테두리가 넓어지고 한 번씩 더 깜빡여요.",
                                         fontSize = DigitsTextSize.caption,
                                         color = MaterialTheme.colorScheme.outline
                                     )
@@ -1121,7 +1121,7 @@ fun PresetModeScreen(
                                 }
                                 Text(
                                     if (isEn) "Silently posts a status notification without sound, vibration, or pop-ups."
-                                    else "소리·진동·화면 가림 없이 상단 알림창에만 조용히 경고를 남깁니다.",
+                                    else "소리·진동·화면 가림 없이 상단 알림창에만 조용히 경고를 남겨요.",
                                     fontSize = DigitsTextSize.label,
                                     lineHeight = 17.sp,
                                     color = MaterialTheme.colorScheme.outline
@@ -1174,7 +1174,7 @@ fun PresetModeScreen(
                         if (isSilentAlertDetailExpanded) {
                             Text(
                                 text = if (isEn) "Or triggers if screen time reaches ${rapidAlertConfig.usageMinutes}min or continuous use reaches ${rapidAlertConfig.continuousMinutes}min in the same window."
-                                else "또는 같은 구간에서 화면 ${rapidAlertConfig.usageMinutes}min, 연속 사용 ${rapidAlertConfig.continuousMinutes}min에 도달하면 알려줍니다.",
+                                else "같은 시간 안에 화면을 ${rapidAlertConfig.usageMinutes}min 보거나 ${rapidAlertConfig.continuousMinutes}min 이어 써도 알려 줘요.",
                                 fontSize = DigitsTextSize.label,
                                 lineHeight = 17.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1288,7 +1288,7 @@ fun PresetModeScreen(
                             )
                             Text(
                                 text = if (isEn) "Last week's summary every Monday morning."
-                                else "매주 월요일 아침 지난주 요약을 보냅니다.",
+                                else "매주 월요일 아침 지난주 요약을 보내요.",
                                 fontSize = DigitsTextSize.label,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -1379,16 +1379,16 @@ fun PresetModeScreen(
                             text = when (selectedIconStyle) {
                                 StatusIconStyle.BIG_NUMBER ->
                                     if (isEn) "Shows large score digits inside the power ring."
-                                    else "전원 링 안에 현재 점수를 크게 표시합니다."
+                                    else "전원 링 안에 현재 점수를 크게 표시해요."
                                 StatusIconStyle.SCORE_PROPORTION ->
                                     if (isEn) "Fills the power ring proportionally with your score."
-                                    else "전원 링의 채움 비율로 점수를 표시합니다."
+                                    else "전원 링의 채움 비율로 점수를 표시해요."
                                 StatusIconStyle.SCORE_TIER ->
                                     if (isEn) "Shows the entire power ring in your score tier color."
-                                    else "전원 링 전체를 점수 구간 색상으로 표시합니다."
+                                    else "전원 링 전체를 점수 구간 색상으로 표시해요."
                                 StatusIconStyle.NUMBER_FOCUS ->
                                     if (isEn) "Shows score digits right next to the power icon."
-                                    else "전원 아이콘 옆에 점수 숫자를 나란히 표시합니다."
+                                    else "전원 아이콘 옆에 점수 숫자를 나란히 표시해요."
                             },
                             fontSize = DigitsTextSize.label,
                             lineHeight = 17.sp,
@@ -1487,13 +1487,13 @@ fun PresetModeScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = if (isEn) (if (settings.isTrackingEnabled) "Usage tracking is active" else "Usage tracking is off")
-                                else (if (settings.isTrackingEnabled) "사용 기록 추적 중" else "사용 기록 추적 중지됨"),
+                                else (if (settings.isTrackingEnabled) "사용 기록 중" else "사용 기록 멈춤"),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = DigitsTextSize.bodyLarge
                             )
                             Text(
                                 text = if (isEn) "Off stops tracking and the status notification."
-                                else "끄면 추적과 상태바 알림이 멈춥니다.",
+                                else "끄면 기록과 상태바 점수가 멈춰요.",
                                 fontSize = DigitsTextSize.label,
                                 color = MaterialTheme.colorScheme.outline,
                                 modifier = Modifier.padding(top = 3.dp)
@@ -1536,13 +1536,13 @@ fun PresetModeScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (isEn) "Keep tracking running" else "백그라운드 추적 유지",
+                                text = if (isEn) "Keep tracking running" else "기록이 끊기지 않게 하기",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = DigitsTextSize.bodyLarge
                             )
                             Text(
                                 text = if (isEn) "Exclude DigitsCore from battery optimization so the index keeps moving."
-                                else "배터리 최적화에서 빼 두면 지수가 끊기지 않습니다.",
+                                else "배터리 최적화에서 빼 두면 지수가 끊기지 않아요.",
                                 fontSize = DigitsTextSize.label,
                                 lineHeight = 17.sp,
                                 color = MaterialTheme.colorScheme.outline,
@@ -1580,7 +1580,7 @@ fun PresetModeScreen(
                             fontSize = DigitsTextSize.bodyLarge
                         )
                         Text(
-                            text = "점수가 이 이하로 떨어지면 사용 균형 안내를 강조합니다.",
+                            text = "점수가 이 이하로 떨어지면 사용 균형 안내를 강조해요.",
                             fontSize = DigitsTextSize.label,
                             color = MaterialTheme.colorScheme.outline,
                             modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
@@ -1615,7 +1615,7 @@ fun PresetModeScreen(
                             fontSize = DigitsTextSize.bodyLarge
                         )
                         Text(
-                            text = "이 횟수를 초과하여 스마트폰을 켤 때 페널티가 누적됩니다.",
+                            text = "이 횟수를 초과하여 스마트폰을 켤 때 페널티가 누적돼요.",
                             fontSize = DigitsTextSize.label,
                             color = MaterialTheme.colorScheme.outline,
                             modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
@@ -1654,7 +1654,7 @@ fun PresetModeScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "기록은 이 기기에만 암호화해 저장합니다. 상세 기록은 30일, 집계는 365일 보관합니다.",
+                            text = "기록은 이 기기에만 암호화해 저장해요. 상세 기록은 30일, 집계는 365일 보관해요.",
                             fontSize = DigitsTextSize.label,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1674,7 +1674,7 @@ fun PresetModeScreen(
                                         color = MaterialTheme.colorScheme.onErrorContainer
                                     )
                                     Text(
-                                        "기록 손실과 실행 중단을 막기 위해 기존 DB를 그대로 사용하고 있습니다. 앱을 다시 시작하면 암호화를 재시도합니다.",
+                                        "기록 손실과 실행 중단을 막기 위해 기존 DB를 그대로 사용하고 있어요. 앱을 다시 시작하면 암호화를 재시도해요.",
                                         fontSize = DigitsTextSize.caption,
                                         color = MaterialTheme.colorScheme.onErrorContainer
                                     )
@@ -1764,8 +1764,8 @@ fun PresetModeScreen(
                             selectedDetail = SettingsDetail(
                                 title = "DigitsCore",
                                 value = "v${BuildConfig.VERSION_NAME} · ${BuildConfig.BUILD_DATE}",
-                                description = "디지털 사용 습관을 전면 앱 사용 시간과 잠금 해제 기록으로 분석합니다.",
-                                supportingText = "개인정보 처리 방식은 아래 개인정보 처리 안내에서 확인할 수 있습니다."
+                                description = "디지털 사용 습관을 전면 앱 사용 시간과 잠금 해제 기록으로 분석해요.",
+                                supportingText = "개인정보 처리 방식은 아래 개인정보 처리 안내에서 확인할 수 있어요."
                             )
                         },
                     shape = DigitsShape.lg,
@@ -1943,15 +1943,15 @@ fun PresetModeScreen(
                             Toast.makeText(
                                 context,
                                 UiTranslator.translate(
-                                    if (success) "암호화 백업을 복원했습니다."
-                                    else "백업 데이터 형식이 올바르지 않습니다."
+                                    if (success) "암호화 백업을 복원했어요."
+                                    else "백업 데이터 형식이 올바르지 않아요."
                                 ),
                                 Toast.LENGTH_LONG
                             ).show()
                         }
                     } catch (error: Exception) {
                         launch(Dispatchers.Main) {
-                            Toast.makeText(context, UiTranslator.translate(error.message ?: "복원에 실패했습니다."), Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, UiTranslator.translate(error.message ?: "복원에 실패했어요."), Toast.LENGTH_LONG).show()
                         }
                     } finally {
                         chars.fill('\u0000')
@@ -1966,7 +1966,7 @@ fun PresetModeScreen(
             onDismissRequest = { showDeleteHistoryConfirmation = false },
             title = { Text("모든 사용 기록을 삭제할까요?", fontWeight = FontWeight.Bold) },
             text = {
-                Text("사용 기록과 점수가 모두 지워지고 추적이 멈춥니다. 설정은 그대로이며, 되돌릴 수 없습니다.")
+                Text("사용 기록과 점수가 모두 지워지고 기록이 멈춰요. 설정은 그대로이며, 되돌릴 수 없어요.")
             },
             confirmButton = {
                 Button(
@@ -1975,7 +1975,7 @@ fun PresetModeScreen(
                         scope.launch(Dispatchers.IO) {
                             PrivacyDataManager.deleteAllUsageHistory(context)
                             launch(Dispatchers.Main) {
-                                Toast.makeText(context, UiTranslator.translate("사용 기록을 삭제하고 추적을 중지했습니다."), Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, UiTranslator.translate("사용 기록을 삭제하고 기록을 멈췄어요."), Toast.LENGTH_LONG).show()
                             }
                         }
                     },
@@ -2054,8 +2054,8 @@ private fun BackupPasswordDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    if (confirmPassword) (if (isEn) "Lost passwords can't be recovered." else "비밀번호를 잊으면 복원할 수 없습니다.")
-                    else (if (isEn) "This device's history will be replaced by the backup." else "이 기기 기록이 백업 기록으로 바뀝니다."),
+                    if (confirmPassword) (if (isEn) "Lost passwords can't be recovered." else "비밀번호를 잊으면 복원할 수 없어요.")
+                    else (if (isEn) "This device's history will be replaced by the backup." else "이 기기 기록이 백업 기록으로 바뀌어요."),
                     fontSize = DigitsTextSize.label,
                     lineHeight = 16.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

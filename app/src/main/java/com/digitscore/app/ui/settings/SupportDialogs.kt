@@ -110,7 +110,7 @@ internal fun BugReportDialog(
             ) {
                 item {
                     Text(
-                        "문제가 생긴 상황과 재현 순서를 적어주세요. 공식 지원 이메일(DigitsCore@gmail.com)로 진단 보고서와 함께 발송됩니다.",
+                        "문제가 생긴 상황과 재현 순서를 적어주세요. 공식 지원 이메일(DigitsCore@gmail.com)로 진단 보고서와 함께 발송돼요.",
                         fontSize = DigitsTextSize.body,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -140,7 +140,7 @@ internal fun BugReportDialog(
                                 Text("스크린샷 첨부 (최대 5장)", fontWeight = FontWeight.Medium, fontSize = DigitsTextSize.body)
                                 Text(
                                     if (screenshotUris.isNotEmpty()) "${screenshotUris.size}/5장 첨부됨"
-                                    else "증상을 보여주는 화면 캡처 이미지를 추가할 수 있습니다.",
+                                    else "증상을 보여주는 화면 캡처 이미지를 추가할 수 있어요.",
                                     fontSize = DigitsTextSize.caption,
                                     color = if (screenshotUris.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                                 )
@@ -164,7 +164,7 @@ internal fun BugReportDialog(
                 item {
                     Text("첨부되는 진단 정보", fontWeight = FontWeight.Medium)
                     Text(
-                        "앱 버전·기기 모델·Android 버전·권한 상태·측정 성능만 포함합니다. 앱 목록, 사용 이력, 점수 기록, 알림 내용, 계정 및 기기 식별자는 포함하지 않습니다.",
+                        "앱 버전·기기 모델·Android 버전·권한 상태·측정 성능만 포함해요. 앱 목록, 사용 이력, 점수 기록, 알림 내용, 계정 및 기기 식별자는 포함하지 않아요.",
                         fontSize = DigitsTextSize.label,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -192,7 +192,7 @@ internal fun BugReportDialog(
                             clipboard.setPrimaryClip(ClipData.newPlainText("DigitsCore bug report", report))
                             Toast.makeText(
                                 context,
-                                UiTranslator.translate("버그 리포트를 복사했습니다."),
+                                UiTranslator.translate("버그 리포트를 복사했어요."),
                                 Toast.LENGTH_SHORT
                             ).show()
                         },
@@ -270,7 +270,7 @@ private fun sendBugReportEmail(context: Context, report: String, screenshotUris:
             }
             context.startActivity(fallback)
         } catch (_: Exception) {
-            Toast.makeText(context, UiTranslator.translate("이메일 앱을 열 수 없습니다. 리포트를 복사하여 보내주세요."), Toast.LENGTH_LONG).show()
+            Toast.makeText(context, UiTranslator.translate("이메일 앱을 열 수 없어요. 리포트를 복사하여 보내주세요."), Toast.LENGTH_LONG).show()
         }
     }
 }
@@ -302,7 +302,7 @@ internal fun MeasurementDiagnosticsDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    "포착률은 화면 ON·잠금 해제 시간 중 전면 앱을 특정한 비율입니다. CPU 시간은 측정기의 처리 비용이며 배터리 비율과 같지 않습니다.",
+                    "포착률은 화면 ON·잠금 해제 시간 중 전면 앱을 특정한 비율이에요. CPU 시간은 측정기의 처리 비용이며 배터리 비율과 같지 않아요.",
                     fontSize = DigitsTextSize.caption,
                     lineHeight = 15.sp,
                     color = MaterialTheme.colorScheme.outline

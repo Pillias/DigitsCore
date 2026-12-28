@@ -1,11 +1,6 @@
 package com.digitscore.app.ui.components
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -107,25 +102,5 @@ fun openGradeRequestMail(
     english: Boolean
 ) {
     val message = GradeChangeRequest.build(appName, packageName, current, desired, BuildConfig.VERSION_NAME, english)
-    val uri = Uri.parse(
-        "mailto:${GradeChangeRequest.EMAIL}?subject=${Uri.encode(message.subject)}&body=${Uri.encode(message.body)}"
-    )
-    val intent = Intent(Intent.ACTION_SENDTO, uri).apply {
-        putExtra(Intent.EXTRA_EMAIL, arrayOf(GradeChangeRequest.EMAIL))
-        putExtra(Intent.EXTRA_SUBJECT, message.subject)
-        putExtra(Intent.EXTRA_TEXT, message.body)
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    val opened = runCatching { context.startActivity(intent) }.isSuccess
-    if (!opened) {
-        // 메일 앱이 없으면 내용을 복사하고 주소를 알려 줍니다.
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboard?.setPrimaryClip(ClipData.newPlainText(message.subject, "${message.subject}\n\n${message.body}"))
-        Toast.makeText(
-            context,
-            if (english) "No mail app found. The request was copied. Please send it to ${GradeChangeRequest.EMAIL}."
-            else "메일 앱이 없어 요청 내용을 복사했습니다. ${GradeChangeRequest.EMAIL}로 보내 주세요.",
-            Toast.LENGTH_LONG
-        ).show()
-    }
+    openMailDraft(context, message.subject, message.body, english)
 }

@@ -181,15 +181,18 @@ class MainActivity : ComponentActivity() {
                                 composable(Screen.Onboarding.route) {
                                     OnboardingScreen(
                                         onNavigateToDashboard = {
-                                            lifecycleScope.launch(Dispatchers.IO) {
-                                                val dao = DigitsDatabase.getInstance(applicationContext).settingsDao()
-                                                val current = dao.getSettings() ?: UserSettingsEntity()
-                                                dao.insertOrUpdateSettings(current.copy(isTrackingEnabled = true))
-                                                com.digitscore.app.data.UsageHistoryImporter.markFirstTrackingStarted(applicationContext)
-                                                TrackerForegroundService.start(applicationContext)
-                                            }
-                                            navController.navigate(Screen.Dashboard.route) {
-                                                popUpTo(Screen.Onboarding.route) { inclusive = true }
+                                            lifecycleScope.launch {
+                                                // 홈이 처음 그려질 때 시작 시각을 읽으므로, 저장을 마친 뒤에 넘어갑니다.
+                                                kotlinx.coroutines.withContext(Dispatchers.IO) {
+                                                    val dao = DigitsDatabase.getInstance(applicationContext).settingsDao()
+                                                    val current = dao.getSettings() ?: UserSettingsEntity()
+                                                    dao.insertOrUpdateSettings(current.copy(isTrackingEnabled = true))
+                                                    com.digitscore.app.data.UsageHistoryImporter.markFirstTrackingStarted(applicationContext)
+                                                    TrackerForegroundService.start(applicationContext)
+                                                }
+                                                navController.navigate(Screen.Dashboard.route) {
+                                                    popUpTo(Screen.Onboarding.route) { inclusive = true }
+                                                }
                                             }
                                         }
                                     )

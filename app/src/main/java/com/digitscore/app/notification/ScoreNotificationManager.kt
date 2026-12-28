@@ -81,11 +81,11 @@ object ScoreNotificationManager {
         )
         val notification = NotificationCompat.Builder(context, GOAL_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_warning)
-            .setContentTitle(if (isEn) "Core Index paused" else "코어 지수 측정이 멈췄습니다")
+            .setContentTitle(if (isEn) "Core Index paused" else "코어 지수 측정이 멈췄어요")
             .setContentText(
                 when (reason) {
                     TrackingStopReason.PERMISSION ->
-                        if (isEn) "Usage access was turned off. Tap to allow it again." else "사용 정보 접근이 꺼졌습니다. 탭해서 다시 허용해 주세요."
+                        if (isEn) "It can't see which apps you use. Tap to switch DigitsCore back on." else "어떤 앱을 썼는지 볼 수 없어요. 눌러서 DigitsCore를 다시 켜 주세요."
                 }
             )
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -543,10 +543,10 @@ object ScoreNotificationManager {
             strings.getString(R.string.action_rest_recovery_long, recMinutes, stepTarget)
         } else if (guidance?.leadingAppName != null && guidance.leadingAppMinutes > 15) {
             if (isEn) "Pausing managed apps like ${guidance.leadingAppName} (${guidance.leadingAppMinutes}min) will speed up recovery."
-            else "${guidance.leadingAppName}(${guidance.leadingAppMinutes}min) 등 관리 앱을 잠시 멈추면 회복이 빨라집니다."
+            else "${guidance.leadingAppName}(${guidance.leadingAppMinutes}min) 등 관리 앱을 잠시 멈추면 회복이 빨라져요."
         } else {
             if (isEn) "Putting down the screen and resting will gradually restore your balance."
-            else "화면 사용을 멈추고 휴식을 유지하면 점진적으로 회복됩니다."
+            else "화면을 끄고 쉬면 점수가 다시 올라요."
         }
 
         val expandedText = buildList {

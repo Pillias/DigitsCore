@@ -10,12 +10,12 @@ enum class InboxSuggestion {
     BENCHMARK;
 
     fun title(english: Boolean): String = when (this) {
-        BENCHMARK -> if (english) "Compare with other users" else "다른 사용자 평균과 비교해 볼 수 있어요"
+        BENCHMARK -> if (english) "Compare your score with other people" else "다른 사용자들과 점수를 비교해 볼 수 있어요"
     }
 
     fun body(english: Boolean): String = when (this) {
-        BENCHMARK -> if (english) "See where your index sits against the average. No app names or account are sent, and you can stop anytime."
-        else "내 지수가 평균과 비교해 어디쯤인지 보여 줍니다. 앱 이름이나 계정은 보내지 않고, 언제든 그만둘 수 있습니다."
+        BENCHMARK -> if (english) "See whether you use your phone more or less than others do."
+        else "내가 남들보다 폰을 많이 쓰는 편인지, 잘 쉬는 편인지 알 수 있어요."
     }
 
     fun action(english: Boolean): String = when (this) {

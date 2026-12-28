@@ -207,7 +207,7 @@ object RollingScoreCalculator {
             else -> ScoreFlow.STEADY
         }
         val statusText = when (flow) {
-            ScoreFlow.CALIBRATING -> "보정 중 · 전면 사용 ${effectiveCalibrationUsageMillis / 60_000L}/60분 반영"
+            ScoreFlow.CALIBRATING -> "기록 모으는 중 · 사용 ${effectiveCalibrationUsageMillis / 60_000L}/60분"
             ScoreFlow.USING -> "현재 ${continuousMinutes}분 연속 사용 · 부하 ${formatLoad(totalLoad)}"
             ScoreFlow.RECOVERING -> "회복 중 · 화면을 내려놓은 지 ${restMinutes}분"
             ScoreFlow.STEADY -> "최근 24시간 흐름 안정 · 부하 ${formatLoad(totalLoad)}"

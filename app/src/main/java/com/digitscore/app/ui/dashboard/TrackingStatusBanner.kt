@@ -107,8 +107,8 @@ internal fun TrackingStatusBanner(problem: TrackingProblem, modifier: Modifier =
     if (problem == TrackingProblem.NONE) return
     val context = LocalContext.current
     val isEn = AppLocale.isEnglish(context)
-    val title = if (isEn) "Core Index is not being measured" else "코어 지수 측정이 멈췄습니다"
-    val body = if (isEn) "Usage access is off. Tap to allow it again." else "사용 정보 접근이 꺼져 있습니다. 탭해서 다시 허용해 주세요."
+    val title = if (isEn) "Core Index is not being measured" else "코어 지수 측정이 멈췄어요"
+    val body = if (isEn) "It can't see which apps you use. Tap to switch DigitsCore back on." else "어떤 앱을 썼는지 볼 수 없어요. 눌러서 DigitsCore를 다시 켜 주세요."
 
     Surface(
         modifier = modifier
