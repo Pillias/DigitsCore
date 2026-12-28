@@ -4480,11 +4480,11 @@ private fun CoreIndexHelpDialog(isEn: Boolean, onDismiss: () -> Unit) {
             text = {
                 Text(
                     text = if (isEn) {
-                        "Your phone-use balance from 1 to 99. It drops while you use the phone and recovers while the screen is off. It never resets at midnight.\n\n" +
+                        "Your phone-use balance from 1 to 99. It drops while you use the phone and recovers while the screen is off. It never resets: today picks up where yesterday left off.\n\n" +
                         "• Managed apps lower it faster, more so after 30min in a row.\n" +
                         "• Stable 80+ · Fair 60–79 · Caution 40–59 · Rest below 40"
                     } else {
-                        "폰 사용 균형을 1~99로 나타내요. 화면을 쓰면 내려가고, 끄고 쉬면 올라가요. 자정에 초기화되지 않아요.\n\n" +
+                        "폰 사용 균형을 1~99로 나타내요. 화면을 쓰면 내려가고, 끄고 쉬면 올라가요. 날이 바뀌어도 초기화되지 않고 어제 점수에서 이어져요.\n\n" +
                         "• 관리 앱은 더 빨리 내려가고, 30min 넘게 이어 쓰면 더 빨라져요.\n" +
                         "• 안정 80 이상 · 보통 60~79 · 주의 40~59 · 휴식 필요 40 미만"
                     },

@@ -26,4 +26,10 @@ class IndexShareCardTest {
         // 저장값이 범위를 벗어나도 1~4단계로 맞춤
         assertEquals("Streak stage 4", IndexShareCard.streakLine(7, 0, isEn = true))
     }
+
+    @Test
+    fun subtitleDoesNotCallTheScoreA24HourWindow() {
+        assertEquals("코어 지수 · 2026.12.28", IndexShareCard.subtitle("2026.12.28", isEn = false))
+        assertEquals("Core Index · 2026.12.28", IndexShareCard.subtitle("2026.12.28", isEn = true))
+    }
 }

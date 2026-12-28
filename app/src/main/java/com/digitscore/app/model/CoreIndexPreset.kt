@@ -16,7 +16,7 @@ enum class PresetSensitivity(
         get() = label(com.digitscore.app.i18n.AppLocale.isCurrentEnglish)
 }
 
-/** 최근 24시간 코어 지수에 직접 적용되는 점수 모드입니다. */
+/** 누적 코어 지수에 직접 적용되는 점수 모드입니다. */
 enum class CoreIndexPreset(
     val id: String,
     private val koreanTitle: String,

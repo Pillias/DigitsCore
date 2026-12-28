@@ -17,7 +17,6 @@
     <string name="rapid_alert_recovery">화면을 끄면 약 %1$dmin 뒤부터 다시 올라요.</string>
     <string name="widget_description">코어 지수와 사용 통계를 홈 화면에서 확인해요.</string>
     <string name="digitscore_score">코어 지수</string>
-    <string name="rolling_24_hours">최근 24시간</string>
     <string name="tap_score_details">점수 분석 보기</string>
     <string name="cumulative_index_label">실시간</string>
     <string name="score_accessibility">코어 지수 %1$d, %2$s</string>
@@ -96,7 +95,6 @@
     <string name="unlock_count_short">%1$d회</string>
     <string name="grade_label">지수 단계 %1$s</string>
     <string name="widget_index">코어 지수</string>
-    <string name="widget_index_24h">코어 지수 · 24H</string>
     <string name="widget_score_points">현재 %1$dP</string>
     <string name="widget_continuous">연속 %1$dmin</string>
     <string name="widget_screen">화면</string>
