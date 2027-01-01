@@ -291,7 +291,7 @@ private fun Square2x2(data: WidgetData) {
             data.action,
             modifier = GlanceModifier.fillMaxWidth().background(data.palette.chip).cornerRadius(10.dp).padding(horizontal = 8.dp, vertical = 4.dp),
             style = style(data.palette.primary, 12, FontWeight.Medium, TextAlign.Center),
-            maxLines = 2
+            maxLines = 3
         )
     }
 }
