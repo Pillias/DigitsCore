@@ -286,8 +286,13 @@ private fun Square2x2(data: WidgetData) {
             Spacer(GlanceModifier.width(6.dp))
             ScoreAndGrade(data, 26, 14)
         }
-        Spacer(GlanceModifier.height(8.dp))
-        Text(data.action, style = style(data.palette.secondary, 12, FontWeight.Medium, TextAlign.Center), maxLines = 2)
+        Spacer(GlanceModifier.height(6.dp))
+        Text(
+            data.action,
+            modifier = GlanceModifier.fillMaxWidth().background(data.palette.chip).cornerRadius(10.dp).padding(horizontal = 8.dp, vertical = 4.dp),
+            style = style(data.palette.primary, 12, FontWeight.Medium, TextAlign.Center),
+            maxLines = 3
+        )
     }
 }
 
